@@ -1,0 +1,111 @@
+name: Check Portal tables against spec
+
+# The Portal* classes in modules/Template are the spec for their production Synapse
+# tables (annotations.synapse_table_id). After a Portal* schema change merges, compare
+# the spec with the live column definitions and file a ticket if the tables need
+# updating. Updating the tables is that ticket's job, not the PR's.
+#
+# One ticket at a time: an open issue labelled `portal-table-sync` is updated in place
+# rather than duplicated, and closed once a run finds everything in sync. The weekly
+# schedule is what notices the tables have been fixed and closes it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'modules/Template/Portal*.yaml'
+      - 'utils/check_portal_tables.py'
+      - '.github/workflows/check-portal-tables.yml'
+  schedule:
+    - cron: '0 10 * * 1'   # Mondays 10:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: check-portal-tables
+  cancel-in-progress: false   # let an in-flight run finish its issue update
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  LABEL: portal-table-sync
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install synapseclient pyyaml
+
+      - name: Compare spec with Synapse tables
+        id: check
+        env:
+          SYNAPSE_AUTH_TOKEN: ${{ secrets.DATA_MODEL_SERVICE }}
+        run: |
+          # Exit codes: 0 = in sync, 1 = mismatches, 2 = error. Only an error fails the
+          # job; a mismatch is reported through the issue below.
+          set +e
+          python utils/check_portal_tables.py --output portal_tables_report.md
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          [ -s portal_tables_report.md ] && cat portal_tables_report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ge 2 ]; then
+            echo "::error::check_portal_tables.py could not read the Synapse tables; see the log above."
+            exit 1
+          fi
+
+      - name: File, update or close the sync ticket
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXIT_CODE: ${{ steps.check.outputs.exit_code }}
+        run: |
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+
+          gh label create "$LABEL" --color FBCA04 \
+            --description "Synapse Portal tables need updating to match the data model" 2>/dev/null || true
+
+          ISSUE=$(gh issue list --label "$LABEL" --state open --limit 1 --json number -q '.[0].number')
+
+          if [ "$EXIT_CODE" = "1" ]; then
+            # Fingerprint the report so a run that finds the same mismatches (e.g. every
+            # weekly run until the tables are fixed) leaves the ticket alone.
+            REPORT_SHA=$(sha256sum portal_tables_report.md | cut -c1-16)
+            {
+              echo "<!-- report-sha: ${REPORT_SHA} -->"
+              echo "The Portal* data model and its production Synapse tables are out of sync."
+              echo "Update the Synapse tables (not the model) so they match the spec below."
+              echo ""
+              cat portal_tables_report.md
+              echo ""
+              echo "---"
+              echo "_Checked at ${COMMIT_URL} by [this run](${RUN_URL}). This issue is updated"
+              echo "in place when the mismatches change and closed automatically once the tables match._"
+            } > issue_body.md
+
+            if [ -n "$ISSUE" ] && gh issue view "$ISSUE" --json body -q .body | grep -qF "report-sha: ${REPORT_SHA}"; then
+              echo "Issue #$ISSUE already describes these mismatches; leaving it unchanged."
+            elif [ -n "$ISSUE" ]; then
+              gh issue edit "$ISSUE" --body-file issue_body.md
+              gh issue comment "$ISSUE" --body "The mismatches changed at ${COMMIT_URL}; description updated ([run](${RUN_URL}))."
+              echo "Updated issue #$ISSUE"
+            else
+              gh issue create --title "Update Portal Synapse tables to match the data model" \
+                --label "$LABEL" --body-file issue_body.md
+            fi
+          elif [ -n "$ISSUE" ]; then
+            gh issue close "$ISSUE" --comment "All Portal* tables now match the spec as of ${COMMIT_URL} ([run](${RUN_URL}))."
+            echo "Closed issue #$ISSUE"
+          else
+            echo "Tables in sync; no open ticket."
+          fi
