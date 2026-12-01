@@ -153,6 +153,13 @@ slots:
     range: float
     title: Average Read Length
     required: false
+  awardID:
+    description: The funder's identifier for the award or grant that funds the entity, as the funder records it (e.g. the ProposalCentral Grant ID "2026-01-006" for CTF and NTAP, or the GFF award number "525002"). For ProposalCentral awards, take the value from the Crossref grant record's `award` field for the grantDOI, not from the numbers in the DOI string. One value per award.
+    in_subset:
+    - portal
+    range: string
+    title: Award ID
+    required: false
   batchID:
     description: Batch identifier, can be used in any context where added batch information is helpful, such as different sequencing runs or collection times.
     title: Batch ID
