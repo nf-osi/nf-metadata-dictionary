@@ -1,6 +1,6 @@
 """Comparison logic of utils/check_portal_tables.py, against synthetic column models.
 
-No Synapse access needed: the live comparison runs in check-portal-tables.yml.
+No Synapse access needed: the live comparison runs in sync-portal-tables.yml.
 """
 
 import importlib.util

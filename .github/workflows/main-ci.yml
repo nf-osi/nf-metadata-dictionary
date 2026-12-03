@@ -18,6 +18,7 @@ on:
       - 'utils/gen-json-schema-class.py'
       - 'utils/check_schema_limits.py'
       - 'utils/check_portal_tables.py'
+      - 'utils/sync_portal_tables.py'
       - 'utils/compare.py'
       - 'utils/decide_release.py'
       - 'utils/sync_model_systems.py'
@@ -76,6 +77,7 @@ jobs:
               - 'utils/compare.py'
             unit:
               - 'utils/check_portal_tables.py'
+              - 'utils/sync_portal_tables.py'
               - 'utils/decide_release.py'
               - 'utils/sync_model_systems.py'
               - '.github/workflows/release-new-version.yaml'
@@ -388,7 +390,7 @@ jobs:
         run: |
           pytest tests/test_decide_release.py tests/test_model_system_sync.py \
             tests/test_folder_schema_exemption.py tests/test_workflow_filters.py \
-            tests/test_check_portal_tables.py \
+            tests/test_check_portal_tables.py tests/test_sync_portal_tables.py \
             -q --tb=short 2>&1 | tee unit_output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
 

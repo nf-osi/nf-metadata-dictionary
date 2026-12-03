@@ -11,15 +11,15 @@ checked against that table's columns:
 - row size: Synapse's estimate of the table's maximum row size, both now and
   with the spec applied to every column, against Synapse's 64,000-byte limit
 
-The model is the spec. A mismatch means the table needs updating to match it
-(see .github/workflows/check-portal-tables.yml, which files a ticket for that).
+The model is the spec. A mismatch means the table needs updating to match it;
+utils/sync_portal_tables.py does that (see .github/workflows/sync-portal-tables.yml).
 The exception is a spec whose row size is over the limit: Synapse would reject
 those column changes, so the spec itself has to shrink. Attributes with no
 column and no size constraints are schema-only fields and are reported for
 information only.
 
-Reads modules/ directly, so it needs no build. Needs SYNAPSE_AUTH_TOKEN (or a
-~/.synapseConfig) with read access to the tables.
+This script only reads. Reads modules/ directly, so it needs no build. Needs
+SYNAPSE_AUTH_TOKEN (or a ~/.synapseConfig) with read access to the tables.
 
 Exit codes: 0 = in sync, 1 = mismatches found or spec over the row-size limit,
 2 = error.

@@ -1,0 +1,189 @@
+name: Sync Portal tables with spec
+
+# The Portal* classes in modules/Template are the spec for their production Synapse
+# tables (annotations.synapse_table_id). utils/sync_portal_tables.py compares them and
+# sorts every difference into: safe size changes (applied), changes current values
+# wouldn't fit (blocked), changes Synapse rejects (failed), and changes it doesn't
+# automate (manual). See its docstring for the rules.
+#
+# Every issue it files carries the `portal-table-sync` label:
+# - Merge to main touching the spec: apply the safe changes, then open an issue listing
+#   them so someone can confirm the portal still looks right. No other label.
+# - Anything not applied goes in a single issue, found again by a marker in its body,
+#   updated in place only when its contents change, and closed once nothing is left.
+#   Its labels follow its contents: `bug` while anything is blocked or was rejected,
+#   `blocked / monitoring` while anything needs a manual step (e.g. switching a column
+#   between list and single value) or is waiting to be applied.
+# - Weekly and manual runs only report, unless a manual run checks `apply`.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'modules/Template/Portal*.yaml'
+      - 'utils/check_portal_tables.py'
+      - 'utils/sync_portal_tables.py'
+      - '.github/workflows/sync-portal-tables.yml'
+  schedule:
+    - cron: '0 10 * * 1'   # Mondays 10:00 UTC
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the safe changes to the Synapse tables (otherwise only report)
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-portal-tables
+  cancel-in-progress: false   # never interrupt a schema change or an issue update
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  SYNC_LABEL: portal-table-sync
+  MONITOR_LABEL: blocked / monitoring
+  # Marks the one open issue for changes that weren't applied (confirmation issues share the label).
+  MARKER: '<!-- portal-table-sync: not-applied -->'
+  OUT: sync-out
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install synapseclient pyyaml
+
+      - name: Compare with Synapse tables and apply safe changes
+        id: sync
+        env:
+          SYNAPSE_AUTH_TOKEN: ${{ secrets.DATA_MODEL_SERVICE }}
+          APPLY: ${{ github.event_name == 'push' || inputs.apply == true }}
+        run: |
+          # Exit codes: 0 = nothing left, 1 = changes remain, 2 = couldn't read Synapse,
+          # 3 = Synapse rejected a change. Only 2 stops here; 3 is reported through the
+          # issue below and fails the job at the end.
+          args=(--out-dir "$OUT")
+          if [ "$APPLY" = "true" ]; then args+=(--apply); fi
+          set +e
+          python utils/sync_portal_tables.py "${args[@]}"
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          [ -s "$OUT/report.md" ] && cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 2 ]; then
+            echo "::error::sync_portal_tables.py could not read the Synapse tables; see the log above."
+            exit 1
+          fi
+
+      - name: Create the label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create "$SYNC_LABEL" --color FBCA04 \
+            --description "Syncing Synapse Portal tables with the data model" 2>/dev/null || true
+
+      - name: Open an issue to confirm the applied changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -s "$OUT/applied.md" ] || { echo "No changes applied."; exit 0; }
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          {
+            echo "These column changes were applied to the production Synapse tables to match the"
+            echo "Portal* spec at ${COMMIT_URL} ([run](${RUN_URL}))."
+            echo ""
+            cat "$OUT/applied.md"
+            echo ""
+            echo "**To confirm:** open each table in Synapse and the matching portal page, check that"
+            echo "they load and look right, then close this issue."
+          } > confirm_body.md
+          gh issue create --title "Confirm Portal table schema changes from ${GITHUB_SHA::7}" \
+            --label "$SYNC_LABEL" --body-file confirm_body.md
+
+      - name: File, update or close the sync issue
+        if: steps.sync.outputs.exit_code != '2'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          ISSUE=$(gh issue list --label "$SYNC_LABEL" --state open --limit 100 --json number,body \
+            | jq -r --arg m "$MARKER" 'map(select(.body | contains($m))) | .[0].number // empty')
+
+          if [ ! -s "$OUT/problems.md" ]; then
+            if [ -n "$ISSUE" ]; then
+              gh issue close "$ISSUE" --comment "Nothing left to sync as of ${COMMIT_URL} ([run](${RUN_URL}))."
+              echo "Closed issue #$ISSUE"
+            else
+              echo "Nothing left to sync; no open issue."
+            fi
+            exit 0
+          fi
+
+          BUG=$(jq -r .bug "$OUT/summary.json")
+          MONITOR=$(jq -r '(.manual + .pending) > 0' "$OUT/summary.json")
+          if [ "$BUG" = "true" ]; then
+            TITLE="Portal table schema change blocked: spec can't be applied to Synapse"
+          else
+            TITLE="Portal Synapse tables need a manual change to match the data model"
+          fi
+          # Labels follow the contents: add the ones that apply, remove the ones that don't
+          # (only if present, so gh never has to remove a label the issue lacks).
+          CURRENT=""
+          [ -n "$ISSUE" ] && CURRENT=$(gh issue view "$ISSUE" --json labels -q '.labels[].name')
+          LABEL_ARGS=()
+          sync_label() {  # sync_label <label> <wanted: true|false>
+            if [ "$2" = "true" ]; then
+              LABEL_ARGS+=(--add-label "$1")
+            elif grep -qxF "$1" <<< "$CURRENT"; then
+              LABEL_ARGS+=(--remove-label "$1")
+            fi
+          }
+          sync_label bug "$BUG"
+          sync_label "$MONITOR_LABEL" "$MONITOR"
+
+          # Fingerprint the contents so a run with the same findings (e.g. every weekly
+          # run until someone acts) leaves the issue alone.
+          REPORT_SHA=$(sha256sum "$OUT/problems.md" | cut -c1-16)
+          {
+            echo "$MARKER"
+            echo "<!-- report-sha: ${REPORT_SHA} -->"
+            echo "Some differences between the Portal* data model and its production Synapse tables"
+            echo "were not applied automatically."
+            echo ""
+            cat "$OUT/problems.md"
+            echo ""
+            echo "---"
+            echo "_Checked at ${COMMIT_URL} by [this run](${RUN_URL}). This issue is updated in place"
+            echo "when its contents change and closed automatically once nothing is left._"
+          } > issue_body.md
+
+          if [ -n "$ISSUE" ] && gh issue view "$ISSUE" --json body -q .body | grep -qF "report-sha: ${REPORT_SHA}"; then
+            echo "Issue #$ISSUE already describes this; leaving it unchanged."
+          elif [ -n "$ISSUE" ]; then
+            gh issue edit "$ISSUE" --title "$TITLE" --body-file issue_body.md "${LABEL_ARGS[@]}"
+            gh issue comment "$ISSUE" --body "Updated at ${COMMIT_URL} ([run](${RUN_URL}))."
+            echo "Updated issue #$ISSUE"
+          else
+            CREATE_ARGS=(--label "$SYNC_LABEL")
+            [ "$BUG" = "true" ] && CREATE_ARGS+=(--label bug)
+            [ "$MONITOR" = "true" ] && CREATE_ARGS+=(--label "$MONITOR_LABEL")
+            gh issue create --title "$TITLE" --body-file issue_body.md "${CREATE_ARGS[@]}"
+          fi
+
+      - name: Fail if Synapse rejected a change
+        if: steps.sync.outputs.exit_code == '3'
+        run: |
+          echo "::error::Synapse rejected a table schema change; see the open portal-table-sync issue labelled bug."
+          exit 1
