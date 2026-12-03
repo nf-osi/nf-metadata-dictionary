@@ -76,13 +76,15 @@ classes:
         annotations:
           maxLength: 20
       studyName:
+        description: Synapse ID(s) of the linked study project(s), e.g. syn2343195. The
+          syn16857542 column is ENTITYID_LIST, so the portal displays each ID as that
+          study's name.
         multivalued: true
         maximum_cardinality: 5
         range: string
+        pattern: ^syn\d+$
         required: true
         title: Linked Study Name
-        annotations:
-          maxLength: 200
       title:
         range: string
         required: true

@@ -34,7 +34,7 @@ classes:
         required: false
         title: Alternate Name
         annotations:
-          maxLength: 76
+          maxLength: 100
       citation:
         description: Academic articles that are recommended by the data provider to
           be cited in addition to the dataset doi itself.
@@ -42,7 +42,7 @@ classes:
         required: false
         title: Citation
         annotations:
-          maxLength: 80
+          maxLength: 500
       conditionsOfAccess:
         description: Additional requirements a user may need outside of Data Use Modifiers.
           This could include additional registration, updating profile information,
@@ -72,7 +72,7 @@ classes:
         required: false
         title: Country of Origin
         annotations:
-          maxLength: 13
+          maxLength: 60
       creator:
         description: Main researchers involved in producing the data, in priority
           order. Usually matches the project PI(s) and data lead(s) responsible for
@@ -149,7 +149,7 @@ classes:
         required: false
         title: External Repository URI
         annotations:
-          maxLength: 22
+          maxLength: 60
       externalUrl:
         description: "URL the dataset card links users to for external-access datasets
           (a repository landing page, record, or DOI). Display/link target only; optional
@@ -178,9 +178,8 @@ classes:
         annotations:
           maxLength: 50
       includedInDataCatalog:
-        description: Link(s) to known data catalog(s) the dataset is included in.
+        description: Link to the known data catalog the dataset is included in.
         range: DataCatalogEnum
-        multivalued: true
         required: false
         title: Included In Data Catalog
         annotations:
