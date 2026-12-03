@@ -45,11 +45,12 @@ jobs:
       - name: Commit all artifacts if there are changes
         id: commit_artifacts
         run: |
-          if [[ $(git diff --exit-code) ]]; then
+          # Stage first so new untracked artifacts (e.g. dist/NF.synonyms.json) count as changes.
+          git add dist/NF.yaml dist/NF.ttl dist/NF.sssom.tsv dist/NF.synonyms.json registered-json-schemas/
+          if ! git diff --cached --quiet; then
             echo "Artifacts have changed and will be committed to main"
             git config --local user.email "nf-osi@sagebionetworks.org"
             git config --local user.name "nf-osi[bot]"
-            git add dist/NF.yaml dist/NF.ttl dist/NF.sssom.tsv dist/NF.synonyms.json registered-json-schemas/
             git commit -m "Rebuild all artifacts [skip ci]"
             echo "artifacts_changed=true" >> "$GITHUB_OUTPUT"
           else
