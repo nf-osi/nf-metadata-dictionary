@@ -45,9 +45,10 @@ DESCRIPTION = (
 SHORT_TOKEN_MAX_LEN = 3
 
 # Approximates the Unicode word-break rules of the `standard` tokenizer: runs of
-# letters/digits, with an apostrophe or period kept when it sits between two of
-# them ("hodgkin's", "3.5"). Everything else, hyphens and slashes included, splits.
-_TOKEN = re.compile(r"[^\W_]+(?:['.][^\W_]+)*")
+# letters/digits/underscores ("rna_seq" stays one token), with an apostrophe or
+# period kept when it sits between two of them ("hodgkin's", "3.5"). Everything
+# else, hyphens and slashes included, splits.
+_TOKEN = re.compile(r"\w+(?:['.]\w+)*")
 
 
 def analyze(text: str) -> str:

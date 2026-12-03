@@ -64,12 +64,6 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           branch: main
 
-      # Not gated on artifacts_changed: the script compares against the live set and
-      # only writes when they differ, so a run that failed to register is retried by
-      # the next merge instead of leaving Synapse stale.
-      - name: Register search SynonymSet with Synapse
-        run: python utils/register-synonyms.py --file dist/NF.synonyms.json --create
-
       - name: Dispatch update workflow for dcc-site
         if: steps.commit_artifacts.outputs.artifacts_changed == 'true'
         uses: benc-uk/workflow-dispatch@v1
@@ -78,3 +72,10 @@ jobs:
           repo: nf-osi/dcc-site
           ref: refs/heads/main
           token: ${{ secrets.SERVICE_TOKEN }}
+
+      # Last step so a Synapse failure fails the job without skipping the dcc-site
+      # dispatch. Not gated on artifacts_changed: the script compares against the live
+      # set and only writes when they differ, so a run that failed to register is
+      # retried by the next merge instead of leaving Synapse stale.
+      - name: Register search SynonymSet with Synapse
+        run: python utils/register-synonyms.py --file dist/NF.synonyms.json --create

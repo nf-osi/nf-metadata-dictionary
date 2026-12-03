@@ -48,6 +48,11 @@ def test_punctuation_in_labels_cannot_break_rule_syntax():
     assert rules == ["lymph node, lymph node nos"]
 
 
+def test_underscore_stays_inside_a_token():
+    rules = _rules(_schema(Assay={"rna_seq": {"aliases": ["RNA seq", "rna-seq data"]}}))
+    assert rules == ["rna_seq, rna seq, rna seq data"]
+
+
 def test_alias_that_is_another_value_or_ambiguous_is_skipped_and_reported():
     synonym_set, skipped = compile_synonym_set(_schema(
         Data={"image": {"aliases": ["immunofluorescence", "picture"]}},
