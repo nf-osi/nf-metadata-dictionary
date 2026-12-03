@@ -16,9 +16,24 @@ enums:
         meaning: MI:0880
         notes:
         - See also https://www.bellbrooklabs.com/atpase-activity-assay-for-drug-discovery/ for discussion
+      AlphaScreen:
+        description: Bead-based proximity assay in which two molecules are conjugated to donor and acceptor beads; laser excitation of the donor produces a light signal from the acceptor proportional to the amount of binding.
+        meaning: BAO:0000130
       BrdU proliferation assay:
         description: A cell proliferation assay in which cells are cultured in the presence of BrdU which is incorporated into newly synthesized DNA of replicating cells (during the S phase of the cell cycle).
         meaning: OBI:0000664
+      Caspase-Glo 3/7 assay:
+        aliases:
+        - Caspase-Glo 3/7 3D assay
+        description: Luminescent assay from Promega that measures caspase-3 and caspase-7 activity as a marker of apoptosis. Also available as a 3D formulation validated for 3D cell culture models; record dimensionality via the model or platform.
+        meaning: BAO:0000683
+        source: https://www.promega.com/products/cell-health-assays/apoptosis-assays/caspase-glo-3-7-3d-assay/
+      CellTiter-Glo assay:
+        aliases:
+        - CellTiter-Glo Luminescent Cell Viability Assay
+        - CellTiter-Glo 3D Cell Viability Assay
+        description: Luminescent cell viability assay from Promega that quantifies ATP as an indicator of metabolically active cells. Also available as a 3D formulation validated for 3D cell culture models; record dimensionality via the model or platform.
+        source: https://www.promega.com/products/cell-health-assays/cell-viability-and-cytotoxicity-assays/celltiter-glo-3d-cell-viability-assay/
       ELISA:
         aliases:
         - Enzyme-linked Immunosorbent Assay
@@ -33,6 +48,9 @@ enums:
 
           '
         source: https://www.moleculardevices.com/products/flipr-penta-high-throughput-cellular-screening-system
+      GTPase activity assay:
+        description: Assay measuring GTP hydrolysis (GTP + H2O = GDP + phosphate) by a GTPase, e.g. GAP-stimulated RAS GTPase activity read out by fluorescence.
+        meaning: GO:0003924
       HPLC:
         aliases:
         - High Performance Liquid Chromatography
@@ -43,6 +61,22 @@ enums:
       Migration Assay:
         description: An in vitro assay in which cultured cells are monitored and analyzed for their ability to move into an acellular area of a culture material.
         source: http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C19425
+      NanoBRET:
+        aliases:
+        - NanoLuc bioluminescence resonance energy transfer
+        description: Bioluminescence resonance energy transfer (BRET) proximity assay that uses NanoLuc luciferase as the energy donor, used to measure protein-protein or protein-ligand interactions in live cells.
+        meaning: BAO:0040032
+      RealTime-Glo Annexin V assay:
+        aliases:
+        - RealTime-Glo Annexin V Apoptosis and Necrosis Assay
+        - RealTime-Glo Annexin V Apoptosis Assay
+        description: Kinetic, no-wash live-cell assay from Promega that measures phosphatidylserine exposure (annexin V binding, luminescence) as a marker of apoptosis and membrane integrity loss (fluorescence) as a marker of necrosis in the same well over time.
+        source: https://www.promega.com/products/cell-health-assays/apoptosis-assays/realtime-glo-annexin-v-apoptosis-assay/
+      RealTime-Glo MT assay:
+        aliases:
+        - RealTime-Glo MT Cell Viability Assay
+        description: Kinetic, non-lytic luminescent cell viability assay from Promega in which metabolically active cells reduce a pro-substrate into a NanoLuc luciferase substrate, allowing viability to be measured repeatedly in the same well over time.
+        source: https://www.promega.com/products/cell-health-assays/cell-viability-and-cytotoxicity-assays/realtime_glo-mt-cell-viability-assay/
       SDS-PAGE:
         aliases:
         - sodium dodecyl sulfate polyacrylamide gel electrophoresis
@@ -65,8 +99,16 @@ enums:
       TriKinetics activity monitoring:
         description: TriKinetics systems quantify animal movement over time, and can be used to measure circadian rhythm, sleep, longevity, social interaction, geotaxis, learning, phototaxis, and drug response in various species of flies, mosquitoes, bees, spiders, ants, cockroaches, beetles, moths, zooplankton, and fish, among others.
         source: https://trikinetics.com/
+      X-ray crystallography:
+        description: Determination of the three-dimensional structure of a protein or protein-compound complex from the X-ray diffraction pattern of a crystal.
+        meaning: BAO:0000404
       array:
         description: ''
+      bio-layer interferometry:
+        aliases:
+        - BLI
+        description: Label-free measurement of biomolecular interactions (kon, koff, Kd) from the interference pattern of white light reflected from a biosensor tip with an immobilized protein.
+        meaning: BAO:0000066
       blue native PAGE:
         aliases:
         - bn-page
@@ -309,6 +351,11 @@ enums:
       twin spot assay:
         description: Two individual and genetically different populations of cells that originate from the same mitotic recombination event; twin spots allow a direct and reliable comparison between mutant and wild-type clones, and the size of the wild-type twin can serve as a reference for comparison with the homozygous mutant clones.
         source: https://pubmed.ncbi.nlm.nih.gov/29378809/
+      visual evoked potential:
+        aliases:
+        - VEP
+        description: Evaluation of the visual pathway by recording the electrical responses of the visual cortex to visual stimuli (e.g. flash or pattern reversal), using electrodes over the occipital cortex.
+        meaning: MAXO:0035097
       western blot:
         description: A multistep process in which a mixture of proteins is separated by gel electrophoresis
         meaning: MMO:0000338
@@ -448,6 +495,9 @@ enums:
       hand-held dynamometry:
         description: A technique to assess isometric muscle strength using a hand-held dynamometer.
         meaning: NCIT:C186193
+      mechanical conflict-avoidance assay:
+        description: An operant behavioral assay of mechanical nociception in rodents, in which the animal chooses between an aversive brightly lit chamber and crossing a floor of graded probes to reach a dark chamber; escape latency or time in each chamber measures mechanical hypersensitivity. Also called the mechanical conflict system (MCS).
+        source: https://doi.org/10.1371/journal.pone.0150164
       metabolic screening:
         description: Metabolic screening is a medical assessment that involves analyzing specific markers in bodily fluids to detect and evaluate metabolic disorders or imbalances.
         source: https://bioportal.bioontology.org/ontologies/SNOMEDCT?p=classes&conceptid=395118002
@@ -500,6 +550,11 @@ enums:
         - electron tomog
         description: Any quantitative measurement of survival of or in an individual or study population.
         meaning: MI:0410
+      visual evoked potential:
+        aliases:
+        - VEP
+        description: Evaluation of the visual pathway by recording the electrical responses of the visual cortex to visual stimuli (e.g. flash or pattern reversal), using electrodes over the occipital cortex.
+        meaning: MAXO:0035097
       weight:
         description: An assay or measurement that quantifies the mass or weight of a subject, specimen, or sample. Commonly used in clinical assessments, biosample characterization, and longitudinal health monitoring.
         meaning: EFO:0004338
@@ -718,6 +773,11 @@ enums:
         - Transcranial Doppler Ultrasound
         description: A diagnostic technique that uses pulsed Doppler ultrasound to measure the velocity of blood flow through the major blood vessels of the brain.
         meaning: NCIT:C122930
+      transmission electron microscopy:
+        aliases:
+        - TEM
+        description: Microscopy technique in which a beam of electrons is transmitted through a thin sample to form a two-dimensional image of its ultrastructure.
+        meaning: MI:0020
       western blot:
         description: A multistep process in which a mixture of proteins is separated by gel electrophoresis
         meaning: MMO:0000338
