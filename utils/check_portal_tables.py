@@ -8,16 +8,21 @@ checked against that table's columns:
 - list size: `maximum_cardinality` vs the column's `maximumListLength`
 - string size: `annotations.maxLength` vs the column's `maximumSize`
   (per item for list columns)
+- row size: Synapse's estimate of the table's maximum row size, both now and
+  with the spec applied to every column, against Synapse's 64,000-byte limit
 
 The model is the spec. A mismatch means the table needs updating to match it
 (see .github/workflows/check-portal-tables.yml, which files a ticket for that).
-Attributes with no column and no size constraints are schema-only fields and are
-reported for information only.
+The exception is a spec whose row size is over the limit: Synapse would reject
+those column changes, so the spec itself has to shrink. Attributes with no
+column and no size constraints are schema-only fields and are reported for
+information only.
 
 Reads modules/ directly, so it needs no build. Needs SYNAPSE_AUTH_TOKEN (or a
 ~/.synapseConfig) with read access to the tables.
 
-Exit codes: 0 = in sync, 1 = mismatches found, 2 = error.
+Exit codes: 0 = in sync, 1 = mismatches found or spec over the row-size limit,
+2 = error.
 """
 
 import argparse
@@ -28,6 +33,42 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = REPO_ROOT / "modules" / "Template"
+
+# Synapse's row-size estimate, which it checks against ROW_LIMIT_BYTES whenever a
+# table's columns change. This mirrors TableModelUtils.calculateMaxSizeForType,
+# ColumnTypeListMappings.calculateMaxSize and ColumnConstants in
+# Sage-Bionetworks/Synapse-Repository-Services at release 614.0.
+ROW_LIMIT_BYTES = 64000
+ROW_WARNING_FRACTION = 0.9
+_LONG_CHARS = 20  # len(str(-2**63)), also the byte size of integers, dates and IDs
+# Types with a fixed size, in bytes.
+FIXED_COLUMN_BYTES = {
+    "BOOLEAN": 5,  # "FALSE"
+    "INTEGER": _LONG_CHARS,
+    "DATE": _LONG_CHARS,
+    "SUBMISSIONID": _LONG_CHARS,
+    "EVALUATIONID": _LONG_CHARS,
+    "FILEHANDLEID": _LONG_CHARS,
+    "USERID": _LONG_CHARS,
+    "DOUBLE": 23,  # len(str(-Double.MAX_VALUE)) in Java
+    "ENTITYID": 3 + _LONG_CHARS + 1 + _LONG_CHARS,  # syn<id>.<version>
+    "MEDIUMTEXT": 64000 // 152,  # row limit / MySQL max columns
+    "LARGETEXT": 64000 // 30,  # row limit / large-text columns allowed per row
+    "JSON": 64000 // 30,
+}
+# List types: (default characters per item, bytes per character). STRING and LINK
+# columns cost 4 bytes per character of maximumSize.
+LIST_ITEM_SIZES = {
+    "STRING_LIST": (1000, 4),
+    "INTEGER_LIST": (_LONG_CHARS, 1),
+    "DATE_LIST": (_LONG_CHARS, 1),
+    "USERID_LIST": (_LONG_CHARS, 1),
+    "BOOLEAN_LIST": (5, 1),
+    "ENTITYID_LIST": (3 + _LONG_CHARS + 1 + _LONG_CHARS, 1),
+}
+# Synapse counts each list column for at most this much (row limit / MySQL max columns).
+LIST_COLUMN_CAP_BYTES = 64000 // 152
+LIST_TOTAL_CHARS = 100_000  # used to derive a list length when none is set
 
 
 def _annotation_value(defn, tag):
@@ -103,6 +144,68 @@ def compare(attributes, columns):
     return mismatches, schema_only
 
 
+def column_bytes(column):
+    """Synapse's estimate of the most bytes one value of this column can take."""
+    col_type = column.get("columnType")
+    size = column.get("maximumSize")
+    if col_type in ("STRING", "LINK"):
+        return 4 * size
+    if col_type in FIXED_COLUMN_BYTES:
+        return FIXED_COLUMN_BYTES[col_type]
+    if col_type in LIST_ITEM_SIZES:
+        default_chars, bytes_per_char = LIST_ITEM_SIZES[col_type]
+        chars = size if size is not None else default_chars
+        items = column.get("maximumListLength") or LIST_TOTAL_CHARS // chars
+        return min(bytes_per_char * chars * items, LIST_COLUMN_CAP_BYTES)
+    raise ValueError(f"No row-size rule for column type {col_type!r} ({column.get('name')})")
+
+
+def row_bytes(columns):
+    """Synapse's estimate of a table's maximum row size, in bytes."""
+    return sum(column_bytes(c) for c in columns)
+
+
+def apply_spec(attributes, columns):
+    """The table's columns as they would be once every mismatch is fixed in the table.
+
+    Each column backed by an attribute takes the attribute's list-ness, maxLength and
+    maximum_cardinality. Text columns without a size (LARGETEXT, MEDIUMTEXT) and
+    columns with no attribute are unchanged.
+    """
+    projected = []
+    for column in columns:
+        spec = attributes.get(column["name"])
+        col_type = column.get("columnType", "")
+        if spec is None or col_type not in ("STRING", "STRING_LIST", "LINK"):
+            projected.append(column)
+            continue
+        column = dict(column)
+        if spec["multivalued"] and col_type != "STRING_LIST":
+            column["columnType"] = "STRING_LIST"
+        elif not spec["multivalued"] and col_type == "STRING_LIST":
+            column["columnType"] = "STRING"
+            column["maximumListLength"] = None
+        if spec["maxLength"] is not None:
+            column["maximumSize"] = spec["maxLength"]
+        if spec["multivalued"]:
+            column["maximumListLength"] = spec["maximum_cardinality"]
+        projected.append(column)
+    return projected
+
+
+def check_row_size(attributes, columns):
+    """Row sizes now and with the spec applied, and whether the spec fits Synapse's limit."""
+    current = row_bytes(columns)
+    with_spec = row_bytes(apply_spec(attributes, columns))
+    return {
+        "current": current,
+        "with_spec": with_spec,
+        "limit": ROW_LIMIT_BYTES,
+        "over_limit": with_spec > ROW_LIMIT_BYTES,
+        "near_limit": ROW_WARNING_FRACTION * ROW_LIMIT_BYTES < with_spec <= ROW_LIMIT_BYTES,
+    }
+
+
 def _direction(spec, table, unit):
     if spec is None:
         return "spec has no limit for this column"
@@ -121,10 +224,18 @@ def fetch_columns(syn, table_id):
 
 def render(results):
     """Markdown report for a list of per-class results."""
-    total = sum(len(r["mismatches"]) for r in results)
+    over = [r for r in results if r["row_size"]["over_limit"]]
+    mismatches = sum(len(r["mismatches"]) for r in results)
     lines = []
-    if total:
-        lines.append(f"Found {total} mismatch(es) between the Portal* specs in `modules/Template/` "
+    if over:
+        lines.append(f"❌ **The spec is over Synapse's {ROW_LIMIT_BYTES:,}-byte row-size limit for "
+                     + ", ".join(f"{r['table_id']} ({r['class']})" for r in over)
+                     + ".** Synapse would reject those column changes, so the model has to change "
+                     "first: lower `maxLength` or `maximum_cardinality` on that class's string "
+                     "attributes.")
+        lines.append("")
+    if mismatches:
+        lines.append(f"Found {mismatches} mismatch(es) between the Portal* specs in `modules/Template/` "
                      "and their production Synapse tables. The model is the spec: update each table "
                      "column below to match it.")
     else:
@@ -150,12 +261,25 @@ def render(results):
                              f"{_cell(m['table'])} | {m['note']} |")
         else:
             lines.append("✅ In sync.")
+        lines.append("")
+        lines.append(_row_size_line(r["row_size"]))
         if r["schema_only"]:
             lines.append("")
             lines.append("Schema-only attributes (no column, no size limits; informational): "
                          + ", ".join(f"`{a}`" for a in r["schema_only"]))
         lines.append("")
-    return "\n".join(lines), total
+    return "\n".join(lines), mismatches + len(over)
+
+
+def _row_size_line(row):
+    pct = 100 * row["with_spec"] / row["limit"]
+    sizes = (f"{row['current']:,} bytes now, {row['with_spec']:,} bytes with the spec applied "
+             f"({pct:.0f}% of the {row['limit']:,}-byte limit)")
+    if row["over_limit"]:
+        return f"❌ Row size (Synapse's estimate): {sizes}. Synapse would reject the column changes."
+    if row["near_limit"]:
+        return f"⚠️ Row size (Synapse's estimate): {sizes}. Close to the limit."
+    return f"Row size (Synapse's estimate): {sizes}."
 
 
 def _cell(value):
@@ -188,16 +312,17 @@ def main(argv=None):
                 "table_type": entity.get("concreteType", "").rsplit(".", 1)[-1],
                 "mismatches": mismatches,
                 "schema_only": schema_only,
+                "row_size": check_row_size(spec["attributes"], columns),
             })
     except Exception as exc:  # network, auth or permission failure: not a mismatch
         print(f"Error reading Synapse tables: {exc}", file=sys.stderr)
         return 2
 
-    report, total = render(results)
+    report, problems = render(results)
     print(report)
     if args.output:
         args.output.write_text(report + "\n")
-    return 1 if total else 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

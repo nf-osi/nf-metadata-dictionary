@@ -84,7 +84,8 @@ jobs:
             {
               echo "<!-- report-sha: ${REPORT_SHA} -->"
               echo "The Portal* data model and its production Synapse tables are out of sync."
-              echo "Update the Synapse tables (not the model) so they match the spec below."
+              echo "Update the Synapse tables (not the model) so they match the spec below, unless the"
+              echo "report says the spec is over Synapse's row-size limit: then the model has to change first."
               echo ""
               cat portal_tables_report.md
               echo ""

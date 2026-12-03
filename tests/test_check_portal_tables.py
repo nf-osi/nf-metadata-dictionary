@@ -6,6 +6,8 @@ No Synapse access needed: the live comparison runs in check-portal-tables.yml.
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location("check_portal_tables", REPO_ROOT / "utils" / "check_portal_tables.py")
 CHECK = importlib.util.module_from_spec(SPEC)
@@ -83,3 +85,67 @@ def test_real_model_links_portal_classes():
     specs = CHECK.load_specs()
     assert {"PortalStudy", "PortalPublication", "PortalDataset"} <= set(specs)
     assert "PortalDatasetCandidate" not in specs
+
+
+# Row-size estimate. Expected values follow Synapse's TableModelUtils.calculateMaxSizeForType
+# and ColumnTypeListMappings.calculateMaxSize (release 614.0).
+
+def test_column_bytes_matches_synapse_estimate():
+    assert CHECK.column_bytes(_col("s", "STRING", 50)) == 200  # 4 bytes per char
+    assert CHECK.column_bytes(_col("l", "LINK", 50)) == 200
+    assert CHECK.column_bytes(_col("i", "INTEGER")) == 20
+    assert CHECK.column_bytes(_col("e", "ENTITYID")) == 44
+    assert CHECK.column_bytes(_col("t", "LARGETEXT")) == 2133
+    assert CHECK.column_bytes(_col("m", "MEDIUMTEXT")) == 421
+    # Small lists cost what they hold; big ones are capped at 421.
+    assert CHECK.column_bytes(_col("a", "STRING_LIST", 10, 5)) == 200
+    assert CHECK.column_bytes(_col("b", "STRING_LIST", 50, 10)) == 421
+    assert CHECK.column_bytes(_col("c", "ENTITYID_LIST", None, 5)) == 220  # 44 chars x 1 byte
+
+
+def test_unknown_column_type_is_an_error():
+    with pytest.raises(ValueError):
+        CHECK.column_bytes(_col("x", "NOT_A_TYPE"))
+
+
+def test_apply_spec_resizes_and_retypes_backed_columns_only():
+    attributes = {
+        "title": _spec(length=500),
+        "catalog": _spec(multivalued=True, items=3, length=50),
+        "tags": _spec(length=40),  # list column, single-valued spec
+        "notes": _spec(length=100),  # LARGETEXT keeps its type
+    }
+    columns = [
+        _col("title", "STRING", 80),
+        _col("catalog", "STRING", 50),
+        _col("tags", "STRING_LIST", 20, 5),
+        _col("notes", "LARGETEXT"),
+        _col("id", "ENTITYID"),
+    ]
+    projected = {c["name"]: c for c in CHECK.apply_spec(attributes, columns)}
+    assert projected["title"]["maximumSize"] == 500
+    assert (projected["catalog"]["columnType"], projected["catalog"]["maximumListLength"]) == ("STRING_LIST", 3)
+    assert (projected["tags"]["columnType"], projected["tags"]["maximumSize"]) == ("STRING", 40)
+    assert projected["notes"] == columns[3]
+    assert projected["id"] == columns[4]
+    assert columns[0]["maximumSize"] == 80  # input not mutated
+
+
+def test_row_size_flags_a_spec_over_the_limit():
+    columns = [_col(f"c{i}", "STRING", 100) for i in range(150)]  # 60,000 bytes
+    within = CHECK.check_row_size({}, columns)
+    assert (within["current"], within["over_limit"], within["near_limit"]) == (60000, False, True)
+    at_edge = CHECK.check_row_size({"c0": _spec(length=1000)}, columns)  # +3,600
+    assert (at_edge["with_spec"], at_edge["over_limit"]) == (63600, False)
+    over = CHECK.check_row_size({"c0": _spec(length=1000), "c1": _spec(length=1000)}, columns)
+    assert over["with_spec"] == 67200 and over["over_limit"]
+
+
+def test_report_and_exit_signal_for_row_size():
+    row = {"current": 1000, "with_spec": 70000, "limit": 64000, "over_limit": True, "near_limit": False}
+    report, problems = CHECK.render([{
+        "class": "C", "table_id": "syn1", "mismatches": [], "schema_only": [], "row_size": row,
+    }])
+    assert problems == 1
+    assert "row-size limit for syn1 (C)" in report
+    assert "70,000 bytes with the spec applied" in report
