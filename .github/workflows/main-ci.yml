@@ -22,6 +22,7 @@ on:
       - 'utils/compare.py'
       - 'utils/decide_release.py'
       - 'utils/sync_model_systems.py'
+      - 'utils/compile_synonym_set.py'
       - '.github/workflows/main-ci.yml'
       - '.github/workflows/release-new-version.yaml'
 
@@ -81,6 +82,7 @@ jobs:
               - 'utils/sync_portal_tables.py'
               - 'utils/decide_release.py'
               - 'utils/sync_model_systems.py'
+              - 'utils/compile_synonym_set.py'
               - '.github/workflows/release-new-version.yaml'
             docs:
               - 'docs/**'
@@ -397,6 +399,7 @@ jobs:
           pytest tests/test_decide_release.py tests/test_model_system_sync.py \
             tests/test_folder_schema_exemption.py tests/test_workflow_filters.py \
             tests/test_check_portal_tables.py tests/test_sync_portal_tables.py \
+            tests/test_compile_synonym_set.py \
             -q --tb=short 2>&1 | tee unit_output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
 
