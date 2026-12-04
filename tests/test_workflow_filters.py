@@ -74,8 +74,10 @@ def test_every_filter_path_can_be_triggered():
     """The converse: a filter that no trigger can reach is dead configuration."""
     wf = _workflow()
     triggers = _trigger_paths(wf)
+    # A filter is reachable when some trigger admits everything it matches, so the
+    # trigger is the covering pattern here (`modules/**` reaches `modules/Template/X`).
     unreachable = {
-        name: [p for p in pats if not any(_covers(p, t) for t in triggers)]
+        name: [p for p in pats if not any(_covers(t, p) for t in triggers)]
         for name, pats in _filters(wf).items()
     }
     unreachable = {k: v for k, v in unreachable.items() if v}
@@ -97,7 +99,7 @@ def test_build_needed_reflects_the_filters_that_gate_build():
 
 @pytest.mark.parametrize("job", [
     "changes", "build", "analyze", "docs-preview",
-    "pytest", "unit-tests", "check-schema-limits", "report",
+    "pytest", "unit-tests", "check-schema-limits", "portal-tables", "report",
 ])
 def test_every_job_declares_a_runner(job):
     """A job missing `runs-on` makes the whole workflow file invalid, not just that job."""

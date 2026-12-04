@@ -22,17 +22,26 @@ one of four groups:
 Nothing is written to Synapse without --apply; the plan is only reported, and
 the changes that would be applied are listed as pending.
 
+--baseline DIR is the read-only check for pull requests (main-ci.yml). DIR is
+modules/Template from the base branch. The plan is made for both specs against
+the same live tables, and only blocked or manual items that the baseline
+doesn't already have count as problems, so a PR is never failed for a
+difference it didn't cause. The pending changes are listed too, since merging
+applies them to production.
+
 Outputs written to --out-dir:
   report.md     the comparison from check_portal_tables.py, plus the plan (always)
   applied.md    the changes applied in this run (only if there are any)
   problems.md   blocked, manual, failed and pending changes (only if there are any)
   summary.json  counts for each group, plus "bug": true if anything is blocked or failed
+  pr.md         with --baseline: what this change does to the tables (always)
 
 Needs SYNAPSE_AUTH_TOKEN (or a ~/.synapseConfig). Reading needs view access;
 --apply needs edit access to the tables.
 
 Exit codes: 0 = nothing left to do, 1 = changes remain (see problems.md),
 2 = could not read from Synapse (no outputs), 3 = Synapse rejected a change.
+With --baseline: 0 = nothing new is blocked or manual, 1 = something is, 2 as above.
 """
 
 import argparse
@@ -201,8 +210,12 @@ def row_label(row_id, table_type):
     return f"row {row_id}" if table_type == "TableEntity" else f"syn{row_id}"
 
 
-def sync_table(syn, cls_name, spec, entity, columns, apply):
-    """Plan, check and (with apply) make the changes for one table."""
+def sync_table(syn, cls_name, spec, entity, columns, apply, fetch=None):
+    """Plan, check and (with apply) make the changes for one table.
+
+    `fetch(table_id, column)` reads a column's current values; by default fetch_values.
+    """
+    fetch = fetch or (lambda table, column: fetch_values(syn, table, column))
     table_id = spec["table_id"]
     table_type = entity.get("concreteType", "").rsplit(".", 1)[-1]
     changes, manual = plan_table(spec["attributes"], columns, table_type)
@@ -213,7 +226,7 @@ def sync_table(syn, cls_name, spec, entity, columns, apply):
         if change["maximumSize"] is not None and change["maximumSize"] > STRING_MAX_SIZE:
             reason = f"Synapse allows at most {STRING_MAX_SIZE} characters per value"
         elif narrows(change):
-            bad = conflicts(change, fetch_values(syn, table_id, change["attribute"]))
+            bad = conflicts(change, fetch(table_id, change["attribute"]))
             if bad:
                 examples = ", ".join(f"{row_label(r, table_type)} ({why})" for r, why in bad[:MAX_EXAMPLES])
                 more = f" and {len(bad) - MAX_EXAMPLES} more" if len(bad) > MAX_EXAMPLES else ""
@@ -312,6 +325,63 @@ def render_problems(results):
     return "\n".join(lines)
 
 
+PROBLEM_KINDS = ("blocked", "manual")
+
+
+def introduced(results, baseline):
+    """The results cut down to blocked and manual items that the baseline results lack.
+
+    Items are matched by table, kind and attribute, so a difference that already exists
+    on the base branch is not attributed to the change being checked.
+    """
+    known = {(r["table_id"], kind, item["attribute"])
+             for r in baseline for kind in PROBLEM_KINDS for item in r[kind]}
+    new = []
+    for r in results:
+        items = {kind: [i for i in r[kind] if (r["table_id"], kind, i["attribute"]) not in known]
+                 for kind in PROBLEM_KINDS}
+        if any(items.values()):
+            new.append(dict(r, applied=[], pending=[], failed=[], **items))
+    return new
+
+
+def _count(results, kinds):
+    return sum(len(r[kind]) for r in results for kind in kinds)
+
+
+def render_pr(results, baseline):
+    """The pull request report: (markdown, number of new problems).
+
+    The first line is a one-line status for the CI summary table.
+    """
+    new = introduced(results, baseline)
+    n_new = _count(new, PROBLEM_KINDS)
+    n_pending = _count(results, ("pending",))
+    n_old = _count(results, PROBLEM_KINDS) - n_new
+    if n_new:
+        lines = [f"❌ {n_new} difference(s) from the production Portal tables that merging won't fix", "",
+                 "This change makes the spec disagree with its Synapse table in a way the sync on "
+                 "merge doesn't handle. Change the spec, or fix the table or data by hand first.", "",
+                 render_problems(new)]
+    elif n_pending:
+        lines = [f"⚠️ Merging resizes {n_pending} column(s) in production Portal tables", ""]
+    else:
+        lines = ["✅ Merging changes nothing in the production Portal tables", ""]
+    if n_pending:
+        lines += ["## Applied to production on merge", "",
+                  "`sync-portal-tables.yml` makes these changes to the live tables as soon as this "
+                  "merges. The portal reads these tables directly, not through a snapshot, so "
+                  "approving this PR changes what users see.", ""]
+        for r in results:
+            if r["pending"]:
+                lines += [_heading(r), ""] + _change_table(r["pending"], with_reason=False) + [""]
+    if n_old:
+        lines += [f"_{n_old} other difference(s) already exist with the base branch's spec, so they "
+                  "aren't caused by this change. They're tracked in the open `portal-table-sync` "
+                  "issue._", ""]
+    return "\n".join(lines), n_new
+
+
 def summarize(results):
     counts = {k: sum(len(r[k]) for r in results) for k in ("applied", "pending", "blocked", "manual", "failed")}
     counts["bug"] = bool(counts["blocked"] or counts["failed"])
@@ -324,11 +394,42 @@ def exit_code(summary):
     return 1 if summary["blocked"] or summary["manual"] or summary["pending"] else 0
 
 
+def _memo(fn):
+    """Cache Synapse reads so the baseline plan doesn't repeat the head plan's."""
+    cache = {}
+
+    def wrapper(*args):
+        if args not in cache:
+            cache[args] = fn(*args)
+        return cache[args]
+    return wrapper
+
+
+def run(syn, specs, apply, read, fetch):
+    """Compare and plan (with apply, also make the changes) for every class: (comparisons, results)."""
+    comparisons, results = [], []
+    for cls_name, spec in sorted(specs.items()):
+        entity, columns = read(spec["table_id"])
+        mismatches, schema_only = check.compare(spec["attributes"], columns)
+        comparisons.append({
+            "class": cls_name, "table_id": spec["table_id"], "table_name": entity.get("name"),
+            "table_type": entity.get("concreteType", "").rsplit(".", 1)[-1],
+            "mismatches": mismatches, "schema_only": schema_only,
+            "row_size": check.check_row_size(spec["attributes"], columns),
+        })
+        results.append(sync_table(syn, cls_name, spec, entity, columns, apply, fetch))
+    return comparisons, results
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out-dir", type=Path, required=True, help="directory for the report files")
     parser.add_argument("--apply", action="store_true", help="write the safe changes to Synapse")
+    parser.add_argument("--baseline", type=Path, metavar="TEMPLATE_DIR",
+                        help="read-only PR check against the base branch's modules/Template (writes pr.md)")
     args = parser.parse_args(argv)
+    if args.apply and args.baseline:
+        parser.error("--baseline is a read-only check and can't be combined with --apply")
 
     specs = check.load_specs()
     if not specs:
@@ -340,17 +441,13 @@ def main(argv=None):
 
         syn = synapseclient.Synapse(silent=True)
         syn.login(silent=True)  # SYNAPSE_AUTH_TOKEN or ~/.synapseConfig
-        comparisons, results = [], []
-        for cls_name, spec in sorted(specs.items()):
-            entity, columns = check.fetch_columns(syn, spec["table_id"])
-            mismatches, schema_only = check.compare(spec["attributes"], columns)
-            comparisons.append({
-                "class": cls_name, "table_id": spec["table_id"], "table_name": entity.get("name"),
-                "table_type": entity.get("concreteType", "").rsplit(".", 1)[-1],
-                "mismatches": mismatches, "schema_only": schema_only,
-                "row_size": check.check_row_size(spec["attributes"], columns),
-            })
-            results.append(sync_table(syn, cls_name, spec, entity, columns, args.apply))
+        read = _memo(lambda table_id: check.fetch_columns(syn, table_id))
+        fetch = _memo(lambda table_id, column: fetch_values(syn, table_id, column))
+        comparisons, results = run(syn, specs, args.apply, read, fetch)
+        baseline = None
+        if args.baseline is not None:
+            # The base branch may not link any class to a table yet: then every item is new.
+            _, baseline = run(syn, check.load_specs(args.baseline), False, read, fetch)
     except Exception as exc:  # network, auth or permission failure while reading
         print(f"Error reading Synapse tables: {exc}", file=sys.stderr)
         return 2
@@ -376,7 +473,13 @@ def main(argv=None):
             path.unlink()
     (args.out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(report)
-    return exit_code(summary)
+    if baseline is None:
+        return exit_code(summary)
+
+    pr_report, n_new = render_pr(results, baseline)
+    (args.out_dir / "pr.md").write_text(pr_report + "\n")
+    print(pr_report)
+    return 1 if n_new else 0
 
 
 if __name__ == "__main__":

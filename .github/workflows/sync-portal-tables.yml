@@ -15,6 +15,10 @@ name: Sync Portal tables with spec
 #   `blocked / monitoring` while anything needs a manual step (e.g. switching a column
 #   between list and single value) or is waiting to be applied.
 # - Weekly and manual runs only report, unless a manual run checks `apply`.
+#
+# Before merge, main-ci.yml's portal-tables job makes the same plan read-only
+# (sync_portal_tables.py --baseline): it fails a PR that adds blocked or manual items,
+# and lists the resizes merging will apply so reviewers know production will change.
 
 on:
   push:

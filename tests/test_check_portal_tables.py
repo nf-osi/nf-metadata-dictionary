@@ -87,6 +87,22 @@ def test_real_model_links_portal_classes():
     assert "PortalDatasetCandidate" not in specs
 
 
+def test_table_linked_classes_live_in_portal_files():
+    """main-ci's portal-tables check and the sync on merge both trigger on
+    modules/Template/Portal*.yaml, so a table-linked class anywhere else would change
+    production with neither of them running."""
+    import yaml
+
+    outside = [
+        f"{path.name}: {name}"
+        for path in sorted(CHECK.TEMPLATE_DIR.glob("*.yaml"))
+        if not path.name.startswith("Portal")
+        for name, cls in ((yaml.safe_load(path.read_text()) or {}).get("classes") or {}).items()
+        if CHECK._annotation_value(cls, "synapse_table_id")
+    ]
+    assert not outside, f"move these classes to a modules/Template/Portal*.yaml file: {outside}"
+
+
 # Row-size estimate. Expected values follow Synapse's TableModelUtils.calculateMaxSizeForType
 # and ColumnTypeListMappings.calculateMaxSize (release 614.0).
 

@@ -242,3 +242,78 @@ def test_applied_report_flags_unverified_changes():
 ])
 def test_exit_codes(counts, code):
     assert SYNC.exit_code(counts) == code
+
+
+# ------------------------------------------------------- --baseline (PR check)
+
+def _result(table_id="syn1", **items):
+    base = {"class": "C", "table_id": table_id, "table_name": "T",
+            "applied": [], "pending": [], "blocked": [], "manual": [], "failed": []}
+    return dict(base, **items)
+
+
+def test_introduced_ignores_problems_the_base_branch_already_has():
+    old = {"attribute": "a", "reason": "already there"}
+    new = {"attribute": "b", "reason": "caused by this change"}
+    results = [_result(manual=[old, new])]
+    baseline = [_result(manual=[old])]
+    (only,) = SYNC.introduced(results, baseline)
+    assert only["manual"] == [new] and only["pending"] == []
+
+
+def test_introduced_counts_a_new_kind_of_problem_on_the_same_column():
+    item = {"attribute": "a", "reason": "r"}
+    assert SYNC.introduced([_result(blocked=[item])], [_result(manual=[item])])
+
+
+def test_introduced_with_no_baseline_spec_counts_everything():
+    item = {"attribute": "a", "reason": "r"}
+    assert SYNC.introduced([_result(table_id="syn2", manual=[item])], []) != []
+
+
+def test_pr_report_fails_only_on_new_problems_and_lists_pending_changes():
+    syn = FakeSynapse([_col("1", "wider", "STRING", 50), _col("2", "listness", "STRING", 50)])
+    head = _sync(syn, {"wider": _spec(length=100), "listness": _spec(multivalued=True, items=3, length=50)},
+                 apply=False)
+    base = _sync(syn, {"wider": _spec(length=50), "listness": _spec(length=50)}, apply=False)
+    text, n_new = SYNC.render_pr([head], [base])
+    assert n_new == 1 and text.startswith("❌")
+    assert "`listness`" in text
+    assert "## Applied to production on merge" in text and "maximumSize 50 → 100" in text
+    assert syn.transactions == []
+
+    # The same problem already on the base branch is reported but doesn't fail.
+    text, n_new = SYNC.render_pr([head], [head])
+    assert n_new == 0 and text.startswith("⚠️")
+    assert "1 other difference(s) already exist" in text
+
+
+def test_pr_report_when_nothing_changes():
+    syn = FakeSynapse([_col("1", "a", "STRING", 50)])
+    result = _sync(syn, {"a": _spec(length=50)}, apply=False)
+    text, n_new = SYNC.render_pr([result], [result])
+    assert n_new == 0 and text.startswith("✅")
+
+
+def test_sync_table_reads_values_through_the_given_fetcher():
+    syn = FakeSynapse([_col("1", "a", "STRING", 100)])
+    calls = []
+
+    def fetch(table_id, column):
+        calls.append((table_id, column))
+        return [(1, "x" * 90)]
+
+    result = _sync_with(syn, {"a": _spec(length=50)}, fetch)
+    assert calls == [("syn1", "a")] and syn.queried == []
+    assert [c["attribute"] for c in result["blocked"]] == ["a"]
+
+
+def _sync_with(syn, attributes, fetch):
+    entity = {"name": "T", "concreteType": TABLE}
+    spec = {"table_id": "syn1", "attributes": attributes}
+    return SYNC.sync_table(syn, "Cls", spec, entity, [dict(c) for c in syn.columns], False, fetch)
+
+
+def test_baseline_and_apply_are_exclusive(tmp_path):
+    with pytest.raises(SystemExit):
+        SYNC.main(["--out-dir", str(tmp_path), "--apply", "--baseline", str(tmp_path)])
