@@ -73,3 +73,33 @@ The preferred strategy for species name annotation is to search the NCBI Taxonom
 ### Contribution of file formats
 We use the fileFormat key to indicate, well, the file format of a file uploaded to Synapse. Given the bias towards genomics files in Synapse, our source for file formats tends to come from EDAM, NCIT, but also Wikipedia and corporate web site descriptions. One thing to note is that the value to be contributed does not need to be the same as the commonly used file extension. For example, the GZip format value is gzip, while a GZipped file generally has an extension of gz.
 For which value to annotate on a compressed file or archive, see the `fileFormat` slot description in `modules/props.yaml`.
+
+## Portal* classes and their Synapse tables
+
+Some classes are the spec for a production Synapse table that the portal reads, and editing them changes that table when your PR merges. Read this section before touching any class that carries `synapse_table_id`.
+
+**`annotations.synapse_table_id` links a class to its table.** Today these are `PortalDataset` (syn50913342), `PortalPublication` (syn16857542) and `PortalStudy` (syn52694652). A linked class must live in a `modules/Template/Portal*.yaml` file, because the PR check and the sync on merge only run for those paths (`tests/test_check_portal_tables.py` enforces this).
+
+**Every attribute backed by a column needs its size limits:**
+- `annotations.maxLength` set to the column's `maximumSize`. For a list column this is the size of each item.
+- `maximum_cardinality` set to the column's `maximumListLength`, if the attribute is `multivalued`.
+- `multivalued` set to match the column: a `*_LIST` column needs `multivalued: true`, and any other column needs it absent or false.
+
+Columns with no size (`LARGETEXT`, `MEDIUMTEXT`), and attributes with no column at all, need no `maxLength`. Every permissible value of an attribute's enum range has to fit its `maxLength`, otherwise that value could never validate (`tests/test_max_length.py` enforces this). So when you add an enum value used by a Portal* attribute, check its length.
+
+**What merging does to production.** `.github/workflows/sync-portal-tables.yml` runs on merge and compares each linked class with its table:
+- **Raising a limit** widens the production column as soon as the PR merges. There is no snapshot in between: the portal reads these tables live.
+- **Lowering a limit** is applied only if every current value still fits. If any value doesn't fit, the change is blocked and reported in the `portal-table-sync` issue until the data or the spec changes.
+- **Not automated:** switching a column between a list and a single value, adding limits for an attribute that has no column, and any change to a materialized view (`PortalStudy`'s table is one). Make these changes in Synapse by hand, or in the view's defining query.
+- **Synapse's own limits:** at most 1,000 characters per string value, and a row-size estimate under 64,000 bytes per table. A spec that breaks either is blocked.
+
+**On your PR,** the `portal-tables` job in `main-ci.yml` makes the same plan without writing anything. It fails if your change adds something that would be blocked or need a manual step. Differences that already exist on `main` are reported but don't fail your PR. The CI report comment lists every column that merging will resize, so reviewers know they are approving a production change. To run the same check locally (needs Synapse read access):
+
+```bash
+git worktree add /tmp/nf-main origin/main
+python utils/sync_portal_tables.py --out-dir /tmp/portal-plan --baseline /tmp/nf-main/modules/Template
+```
+
+## Length limit for file annotation values
+
+File annotations are shown in Synapse file views whose string columns hold 80 characters per value (per item for lists; see `utils/check_schema_limits.py`). The cap keeps file-view rows under Synapse's 64KB limit. **Keep new enum labels for file annotation templates to 80 characters or fewer.** The `Schema limits` section of the CI report flags longer values. A few existing values exceed the cap, but only standardized vocabulary terms (such as WHO CNS5 diagnoses) where a shorter label would lose meaning. Those are exceptions, not precedent.
