@@ -31,11 +31,21 @@ python utils/register-synonyms.py --file tests/search/synonym_set_nf_domain.json
 
 ## Implementation Note
 
-The JSON files above are intentionally minimal test fixtures. They are useful as understandable examples and for verifying the Synapse search-management, but they are not yet a complete source for NF search synonyms.
+The JSON files above are intentionally minimal test fixtures. They are useful as understandable examples and for verifying the Synapse search-management, but they are not the source for NF search synonyms.
 
-**TODO:** We will need a workflow step that compiles known aliases from the schema into the synonym format required by the Synapse search configuration. For example, `modules/Assay/Assay.yaml` already records aliases for `next-generation sequencing`, including `NGS` and `next generation sequencing`. Those documented aliases should feed the generated synonym configuration rather than being maintained manually only in standalone test fixtures.
+### Generated `all-synonyms` set
 
-One caveat: if the target field uses the OpenSearch `standard` analyzer, punctuation and common delimiters are already split during analysis. In that case, a spacing variant like `next generation sequencing` may be redundant for search relative to `next-generation sequencing`, while a true alias like `NGS` is still useful. **The eventual synonym-compilation script should account for this so analyzer-equivalent variants do not add unnecessary synonym rules.**
+The real synonym set, `org.synapse.nf-all-synonyms`, is compiled from permissible-value `aliases` in the model.
+Do not edit it by hand; add or fix `aliases` in `modules/` instead.
+
+- `make NF.synonyms.json` runs `utils/compile_synonym_set.py` and writes `dist/NF.synonyms.json`. It is part of `make all`.
+- On every merge to `main` that touches `modules/`, `rebuild-artifacts-on-main.yml` rebuilds the file, commits it with the other artifacts, and runs `utils/register-synonyms.py --create`. The script compares the file with the live set and only writes when they differ.
+
+How the compiler turns aliases into rules:
+
+- Every term is written as the analyzer sees it before the synonym filter: split by the standard tokenizer and lowercased. So `next generation sequencing` is dropped as redundant with `next-generation sequencing`, while `NGS` is kept, and commas in labels such as `Lymph Node, NOS` cannot break the rule syntax.
+- A value and its aliases form one equivalence rule (`a, b, c`). An alias that is a single token of 3 characters or fewer gets a keep rule (`afm => afm, atomic force microscopy`) instead. The value itself always stays in the equivalence group, so searching `comma separated values` still finds files annotated `csv`.
+- An alias is skipped, and printed when the file is built, if it is itself another permissible value, belongs to more than one value, or is a single character. Most of these point at aliases worth fixing in `modules/`.
 
 ## Canonical Example
 

@@ -8,8 +8,9 @@ script handles that round-trip for you:
 
   1. List existing sets in the org (public read).
   2. Match the set by name (or an explicit --synonym-set-id).
-  3. PUT the new definition with the resolved id + etag (re-register), or
-     POST a brand-new set when no match exists.
+  3. Stop if the live description and definition already match the file.
+  4. Otherwise PUT the new definition with the resolved id + etag
+     (re-register), or POST a brand-new set when no match exists.
 
 See dev/SYNAPSE_SEARCH.md for the canonical example and fixtures in
 tests/search/.
@@ -97,6 +98,15 @@ def main():
     syn.login(authToken=get_token())
 
     existing = find_existing(syn, org, name, args.synonym_set_id)
+
+    if existing and all(
+        existing.get(k) == data.get(k) for k in ("description", "definition")
+    ):
+        print(
+            f"✅ SynonymSet id={existing['id']} ({org}-{name}) already matches "
+            f"{path}; nothing to update."
+        )
+        return
 
     if existing:
         set_id = str(existing["id"])

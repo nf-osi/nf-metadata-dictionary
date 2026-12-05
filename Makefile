@@ -1,4 +1,4 @@
-all: NF.yaml NF.ttl NF.sssom.tsv
+all: NF.yaml NF.ttl NF.sssom.tsv NF.synonyms.json
 
 # TODO Implement analysis on data model changes
 analyze:
@@ -24,6 +24,11 @@ linkml_jsonld:
 NF.sssom.tsv:
 	make dist/NF.yaml
 	gen-sssom dist/NF.yaml -o dist/NF.sssom.tsv
+
+# Compile permissible-value aliases into the Synapse search SynonymSet (see dev/SYNAPSE_SEARCH.md).
+NF.synonyms.json:
+	make dist/NF.yaml
+	python utils/compile_synonym_set.py --schema dist/NF.yaml --output dist/NF.synonyms.json
 
 # Example generation of manifests as Excel using LinkML -- each manifest is a sheet with dropdowns where appropriate
 # We DON'T normally use these products, but this step is useful to provide as example for some
