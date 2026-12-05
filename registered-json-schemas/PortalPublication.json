@@ -3,36 +3,65 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "description": "Publication entity defined within the specific scope of the NF Portal (WIP).",
   "properties": {
-    "diseaseFocus": {
+    "author": {
       "items": {
-        "description": "",
-        "enum": [
-          "22q-related schwannomatosis",
-          "LZTR1-related schwannomatosis",
-          "Multiple",
-          "NF2-related schwannomatosis",
-          "Neurofibromatosis type 1",
-          "SMARCB1-related schwannomatosis",
-          "Schwannomatosis-NEC",
-          "Schwannomatosis-NOS"
-        ],
-        "title": "DiseaseFocusEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 50,
       "type": "array",
-      "title": "diseaseFocus"
+      "title": "author"
+    },
+    "diseaseFocus": {
+      "description": "",
+      "enum": [
+        "22q-related schwannomatosis",
+        "LZTR1-related schwannomatosis",
+        "Multiple",
+        "NF2-related schwannomatosis",
+        "Neurofibromatosis type 1",
+        "SMARCB1-related schwannomatosis",
+        "Schwannomatosis-NEC",
+        "Schwannomatosis-NOS"
+      ],
+      "title": "diseaseFocus",
+      "type": "string",
+      "maxLength": 50
+    },
+    "doi": {
+      "description": "Digital Object Identifier of the publication, without the https://doi.org/ prefix, e.g. 10.1093/neuonc/noy046.",
+      "type": "string",
+      "title": "doi"
     },
     "fundingAgency": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 8,
       "type": "array",
       "title": "fundingAgency"
     },
+    "journal": {
+      "type": "string",
+      "title": "journal",
+      "maxLength": 500
+    },
     "manifestation": {
       "description": "Refers to the phenotype(s) described in the publication. Unlike the dataset- and study-level fields of the same name, this field is free text and is not bound to ManifestationEnum; aligning it is pending an audit of the existing values.",
-      "type": "string",
+      "items": {
+        "type": "string",
+        "maxLength": 30
+      },
+      "maxItems": 5,
+      "type": "array",
       "title": "manifestation"
+    },
+    "pmid": {
+      "description": "PubMed ID of the publication, prefixed with PMID:, e.g. PMID:29982664.",
+      "type": "string",
+      "title": "pmid",
+      "maxLength": 50
     },
     "publicationType": {
       "description": "",
@@ -41,22 +70,47 @@
         "Secondary"
       ],
       "title": "publicationType",
-      "type": "string"
+      "type": "string",
+      "maxLength": 20
     },
     "studyId": {
-      "type": "string",
+      "items": {
+        "type": "string",
+        "maxLength": 20
+      },
+      "maxItems": 5,
+      "type": "array",
       "title": "studyId"
     },
     "studyName": {
-      "type": "string",
+      "description": "Synapse ID(s) of the linked study project(s), e.g. syn2343195. The syn16857542 column is ENTITYID_LIST, so the portal displays each ID as that study's name.",
+      "items": {
+        "pattern": "^syn\\d+$",
+        "type": "string"
+      },
+      "maxItems": 5,
+      "type": "array",
       "title": "studyName"
+    },
+    "title": {
+      "type": "string",
+      "title": "title"
+    },
+    "year": {
+      "type": "integer",
+      "title": "year"
     }
   },
   "required": [
+    "author",
+    "doi",
     "fundingAgency",
+    "journal",
     "publicationType",
     "studyId",
-    "studyName"
+    "studyName",
+    "title",
+    "year"
   ],
   "title": "PortalPublication",
   "type": "object"

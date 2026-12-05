@@ -12412,22 +12412,31 @@ classes:
         range: AccessTypeEnum
         required: true
         title: Access Type
+        annotations:
+          maxLength: 20
       ageGroup:
         description: Age demographic groups represented in the dataset. Use to indicate which age groups are included in the data.
         multivalued: true
+        maximum_cardinality: 10
         range: HumanAgeGroupEnum
         required: false
         title: Age Group Coverage
+        annotations:
+          maxLength: 10
       alternateName:
         description: An altername name that can be used for search and discovery improvement.
         range: string
         required: false
         title: Alternate Name
+        annotations:
+          maxLength: 100
       citation:
         description: Academic articles that are recommended by the data provider to be cited in addition to the dataset doi itself.
         range: string
         required: false
         title: Citation
+        annotations:
+          maxLength: 500
       conditionsOfAccess:
         description: Additional requirements a user may need outside of Data Use Modifiers. This could include additional registration, updating profile information, joining a Synapse Team, or using specific authentication methods like 2FA or RAS. Omit property if not applicable/unknown.
         range: string
@@ -12436,21 +12445,30 @@ classes:
       contributor:
         description: Institution or person responsible for collecting, managing, distributing, or otherwise contributing to the development of the resource. Expects properly formatted name of the organization or person (e.g. "NF-OSI" or "Robert Allaway"), not an id. See https://datacite-metadata-schema.readthedocs.io/en/4.5/properties/contributor/.
         multivalued: true
+        maximum_cardinality: 10
         range: string
         required: false
         title: Contributor(s)
+        annotations:
+          maxLength: 50
       countryOfOrigin:
         description: Origin of individuals from which data were generated. Omit if not applicable/unknown.
         multivalued: true
+        maximum_cardinality: 5
         range: string
         required: false
         title: Country of Origin
+        annotations:
+          maxLength: 60
       creator:
         description: Main researchers involved in producing the data, in priority order. Usually matches the project PI(s) and data lead(s) responsible for conception and initial content creation. For tools this is the manufacturer or developer of the instrument. Expects properly formatted name of the organization or person (e.g. "NF-OSI" or "Robert Allaway"), not an id. See https://datacite-metadata-schema.readthedocs.io/en/4.5/properties/creator/.
         multivalued: true
+        maximum_cardinality: 10
         range: string
         required: true
         title: Creator
+        annotations:
+          maxLength: 50
       croissant_file_s3_object:
         description: Link to croissant file for dataset.
         range: string
@@ -12459,15 +12477,21 @@ classes:
       dataType:
         description: Reflects the data types within the dataset.
         multivalued: true
+        maximum_cardinality: 10
         range: Data
         required: true
         title: Data Type
+        annotations:
+          maxLength: 50
       dataUseModifiers:
         description: List of data use ontology (DUO) terms that are true for dataset, which describes the allowable scope and terms for data use. Most datasets allow "General Research Use" unless otherwise specified.
         multivalued: true
+        maximum_cardinality: 3
         range: DuoEnum
         required: false
         title: Data Use Modifiers
+        annotations:
+          maxLength: 40
       datePublished:
         description: Date data were published/available on Synapse. This can be set automatically from other dates tracked in Synapse system so does not need to be manually added.
         range: integer
@@ -12478,43 +12502,60 @@ classes:
         range: string
         required: false
         title: Description
+        annotations:
+          maxLength: 500
       diseaseFocus:
         multivalued: true
+        maximum_cardinality: 5
         range: DiseaseFocusEnum
         required: true
         title: Disease Focus
+        annotations:
+          maxLength: 50
       doi:
         description: The Digital Object Identifier (DOI) of the dataset (if one has been created), used for citation and persistent identification.
         pattern: ^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$
         range: string
         required: false
         title: doi
+        annotations:
+          maxLength: 50
       externalRepositoryUri:
         description: "Reference to dataset in an external repository using CURIE-style format, e.g. zenodo:12345678."
         range: string
         required: false
         title: External Repository URI
+        annotations:
+          maxLength: 60
       externalUrl:
         description: "URL the dataset card links users to for external-access datasets (a repository landing page, record, or DOI). Display/link target only; optional for other hosting types."
         range: string
         required: false
         title: External URL
+        annotations:
+          maxLength: 1000
       funder:
         multivalued: true
+        maximum_cardinality: 10
         range: FundingAgencyEnum
         required: true
         title: Funder
+        annotations:
+          maxLength: 50
       hosting:
         description: Where the dataset's files physically live and whether they are downloadable through Synapse. Drives the data portal card's download/access action. Distinct from accessType (which is about permission). Blank/absent is semantically "synapse".
         range: HostingEnum
         required: false
         title: Hosting
+        annotations:
+          maxLength: 50
       includedInDataCatalog:
-        description: Link(s) to known data catalog(s) the dataset is included in.
+        description: Link to the known data catalog the dataset is included in.
         range: DataCatalogEnum
-        multivalued: true
         required: false
         title: Included In Data Catalog
+        annotations:
+          maxLength: 50
       individualCount:
         description: Number of unique individuals included in the dataset (whether as individual-level or as aggregate data). Omit if not applicable/unknown.
         range: integer
@@ -12523,23 +12564,32 @@ classes:
       keywords:
         description: Typically between 1 to 5 informative terms or phrases that help users find the dataset.
         multivalued: true
+        maximum_cardinality: 18
         range: string
         required: false
         title: Keywords
+        annotations:
+          maxLength: 60
       license:
         description: Unless information for license is clear, this should default to UNKNOWN.
         range: License
         required: true
         title: License
+        annotations:
+          maxLength: 50
       manifestation:
         description: Refers to the phenotype(s) studied in the dataset. Omit if not applicable. Neoplasm values are intended to be populated by rolling up the distinct file-level tumorType annotations of the dataset's member files, so they use the same label strings as the Tumor enum. Use the canonical spellings "Malignant Peripheral Nerve Sheath Tumor", "ANNUBP", "Juvenile Myelomonocytic Leukemia" and "Spinal Meningioma".
         multivalued: true
+        maximum_cardinality: 10
         range: ManifestationEnum
         required: false
         title: Manifestation(s)
+        annotations:
+          maxLength: 80
       measurementTechnique:
         description: Method used to generate data in dataset, typically referring to the assay. Omit if not applicable (e.g. for curated dataset such as a list compounds from a database or text extracted from Wikipedia).
         multivalued: true
+        maximum_cardinality: 10
         any_of:
           - range: SequencingAssayEnum
           - range: ImagingAssayEnum
@@ -12548,22 +12598,31 @@ classes:
           - range: CellBasedAssayEnum
           - range: DrugScreenAssayEnum
         title: Measurement Technique
+        annotations:
+          maxLength: 100
       repository:
         description: Human-readable name of the external repository shown in the data portal card label/tooltip (e.g. "GEO", "ENA", "figshare", "Zenodo", "dbGaP", "EGA", "LONI"). Display label only; does not change behavior. Relevant for external-download, external-access, and mixed hosting.
         range: string
         required: false
         title: Repository
+        annotations:
+          maxLength: 100
       series:
         description: Datasets may belong to a curated series. Should be assigned by staff only; omit property if not applicable/unknown.
         range: DataSeriesEnum
         required: false
         title: Data Series
+        annotations:
+          maxLength: 50
       species:
         description: Species of the organism(s) from which the data were generated. Omit property if not applicable, such as for data like compounds or other non-biological data.
         multivalued: true
+        maximum_cardinality: 5
         range: SpeciesEnum
         required: false
         title: Species
+        annotations:
+          maxLength: 25
       specimenCount:
         description: Number of unique specimens included in the dataset. Omit if not applicable/unknown.
         range: integer
@@ -12577,19 +12636,27 @@ classes:
       subject:
         description: Applicable subject term(s) for dataset cataloging; use the Library of Congress Subject Headings (LCSH) scheme.
         multivalued: true
+        maximum_cardinality: 9
         range: string
         required: false
         title: Subject
+        annotations:
+          maxLength: 48
       title:
         range: string
         required: true
         title: Title
+        annotations:
+          maxLength: 150
       visualizeDataOn:
         description: Link(s) to where data may be visualized in a separate application. Omit property if not applicable/unknown.
         multivalued: true
+        maximum_cardinality: 100
         range: string
         required: false
         title: Visualize Data On
+        annotations:
+          maxLength: 50
       yearProcessed:
         description: Year data were processed. Only for processed data types and when data series is "NF-OSI Processed Data"; omit if not applicable/unknown.
         range: integer
@@ -12599,6 +12666,8 @@ classes:
     notes:
       - The compiled JSON schema for this should be bound to [Dataset](https://rest-docs.synapse.org/rest/org/sagebionetworks/repo/model/table/Dataset.html) entities, not folders.
       - While "publisher" (repository) may seem redundant given that all Datasets are obviously on Synapse, it's for explicit compatibility with DataCite, and eventually may want to have "symbolic" datasets like Cancer Complexity Portal that list datasets hosted somewhere else.
+      - 'Synapse table alignment (see the synapse_table_id annotation): each multivalued attribute''s maximum_cardinality maps to the maximumListLength of the matching STRING_LIST/ENTITYID_LIST column in the production table, and is generated into the JSON schema as maxItems. Each attribute''s maxLength annotation maps to the column''s maximumSize (for list columns, the maximum size of each item), and is generated into the JSON schema as maxLength (on items for list fields).'
+      - 'maxLength is a workaround: LinkML has no constraint for string length, so it is recorded as an annotation. The Makefile keeps this one annotation in dist/NF.yaml and utils/gen-json-schema-class.py emits it as JSON Schema maxLength, which Synapse supports.'
   PortalDatasetCandidate:
     is_a: PortalDataset
     description: >
@@ -12637,35 +12706,90 @@ classes:
       - The four external-hosting fields are required here because an externally-indexed dataset by definition has a host, a repository label, a landing URL and a CURIE. Where file enumeration failed and only a landing page is known, that is recorded as hosting = external-access rather than left implicit.
   PortalPublication:
     attributes:
-      diseaseFocus:
+      author:
         multivalued: true
+        maximum_cardinality: 50
+        range: string
+        required: true
+        title: Author(s)
+        annotations:
+          maxLength: 50
+      diseaseFocus:
         range: DiseaseFocusEnum
         required: false
         title: Disease Focus
+        annotations:
+          maxLength: 50
+      doi:
+        description: Digital Object Identifier of the publication, without the https://doi.org/ prefix, e.g. 10.1093/neuonc/noy046.
+        range: string
+        required: true
+        title: Digital Object Identifier
       fundingAgency:
         multivalued: true
+        maximum_cardinality: 8
         range: string
         required: true
         title: Linked Funder(s)
+        annotations:
+          maxLength: 50
+      journal:
+        range: string
+        required: true
+        title: Journal
+        annotations:
+          maxLength: 500
       manifestation:
         description: Refers to the phenotype(s) described in the publication. Unlike the dataset- and study-level fields of the same name, this field is free text and is not bound to ManifestationEnum; aligning it is pending an audit of the existing values.
         range: string
         required: false
+        multivalued: true
+        maximum_cardinality: 5
         title: Manifestation
+        annotations:
+          maxLength: 30
+      pmid:
+        description: PubMed ID of the publication, prefixed with PMID:, e.g. PMID:29982664.
+        range: string
+        required: false
+        title: PubMed ID
+        annotations:
+          maxLength: 50
       publicationType:
         description: 'Type of publication in relation to the linked study on the NF Portal. A primary publication is the main publication for the study and may describe data or resources generated from the study. A secondary publication references or describes reuse of resources for the linked study.'
         range: PublicationTypeEnum
         required: true
         title: Publication Type
+        annotations:
+          maxLength: 20
       studyId:
+        multivalued: true
+        maximum_cardinality: 5
         range: string
         required: true
         title: Linked Study ID
+        annotations:
+          maxLength: 20
       studyName:
+        description: Synapse ID(s) of the linked study project(s), e.g. syn2343195. The syn16857542 column is ENTITYID_LIST, so the portal displays each ID as that study's name.
+        multivalued: true
+        maximum_cardinality: 5
         range: string
+        pattern: ^syn\d+$
         required: true
         title: Linked Study Name
+      title:
+        range: string
+        required: true
+        title: Title
+      year:
+        range: integer
+        required: true
+        title: Year
     description: Publication entity defined within the specific scope of the NF Portal (WIP).
+    notes:
+      - 'Synapse table alignment (see the synapse_table_id annotation): each multivalued attribute''s maximum_cardinality maps to the maximumListLength of the matching STRING_LIST/ENTITYID_LIST column in the production table, and is generated into the JSON schema as maxItems. Each attribute''s maxLength annotation maps to the column''s maximumSize (for list columns, the maximum size of each item), and is generated into the JSON schema as maxLength (on items for list fields).'
+      - 'maxLength is a workaround: LinkML has no constraint for string length, so it is recorded as an annotation. The Makefile keeps this one annotation in dist/NF.yaml and utils/gen-json-schema-class.py emits it as JSON Schema maxLength, which Synapse supports.'
   PublicationTemplate:
     attributes:
       abstract:
@@ -12717,13 +12841,25 @@ classes:
       externalRepositoryUri:
         range: string
         required: false
+      alternateDataRepository:
+        description: Identifier(s) for study data deposited in repositories other than Synapse, given as compact URIs (CURIEs), e.g. geo:GSE145064, dbgap:phs002504.v3.p2, pride.project:PXD052910.
+        multivalued: true
+        maximum_cardinality: 8
+        range: string
+        required: false
+        annotations:
+          maxLength: 60
       awardID:
         multivalued: true
         range: string
         required: false
       clinicalTrialID:
+        multivalued: true
+        maximum_cardinality: 5
         range: string
         required: false
+        annotations:
+          maxLength: 30
       dataCoordinatingCenter:
         range: string
         required: false
@@ -12732,23 +12868,38 @@ classes:
       dataStatus:
         range: DataStatusEnum
         required: true
+        annotations:
+          maxLength: 40
       dataType:
         multivalued: true
+        maximum_cardinality: 15
         range: Data
         required: false
+        annotations:
+          maxLength: 100
       diseaseFocus:
         multivalued: true
+        maximum_cardinality: 3
         range: DiseaseFocusEnum
         required: false
+        annotations:
+          maxLength: 50
       embargoEndDate:
         range: string
       fundingAgency:
+        multivalued: true
+        maximum_cardinality: 5
         range: string
         required: true
+        annotations:
+          maxLength: 49
       grantDOI:
         multivalued: true
+        maximum_cardinality: 10
         range: string
         required: false
+        annotations:
+          maxLength: 80
       grantEndDate:
         range: string
       grantStartDate:
@@ -12756,16 +12907,24 @@ classes:
       initiative:
         range: string
         required: true
+        annotations:
+          maxLength: 100
       institutions:
         multivalued: true
+        maximum_cardinality: 10
         range: Institution
         required: true
+        annotations:
+          maxLength: 242
       manifestation:
         description: Refers to the phenotype(s) studied in the study. Omit if not applicable. Use the canonical spellings "Malignant Peripheral Nerve Sheath Tumor", "ANNUBP", "Juvenile Myelomonocytic Leukemia" and "Spinal Meningioma".
         multivalued: true
+        maximum_cardinality: 5
         range: ManifestationEnum
         required: false
         title: Manifestation(s)
+        annotations:
+          maxLength: 50
       nextPhaseProject:
         range: string
         required: false
@@ -12780,6 +12939,7 @@ classes:
           - https://schema.org/predecessorOf
       relatedStudies:
         multivalued: true
+        maximum_cardinality: 10
         range: string
         required: false
       releasedDate:
@@ -12792,20 +12952,30 @@ classes:
         required: true
       studyLeads:
         multivalued: true
+        maximum_cardinality: 10
         range: string
         required: true
+        annotations:
+          maxLength: 40
       studyName:
         range: string
         required: true
+        annotations:
+          maxLength: 256
       studyStatus:
         range: StudyStatusEnum
         required: true
+        annotations:
+          maxLength: 20
       summary:
         range: string
         required: true
     description: 'A scientific project of some planned duration with PIs and key contributors, specific research topics, and potential publication/data/other outputs.  A study is often represented as a Synapse project and so is also referred to as "project". The study schema here is specifically for studies listed on the NF Portal at https://nf.synapse.org/Explore/Studies.'
     notes:
       - There are small differences for the public portal representation of study vs. elsewhere such as in the less-public data sharing plan, but it should always be possible to translate DSP rep to the portal study rep.
+      - 'Synapse table alignment (see the synapse_table_id annotation): each multivalued attribute''s maximum_cardinality maps to the maximumListLength of the matching STRING_LIST/ENTITYID_LIST column in the production table, and is generated into the JSON schema as maxItems. Each attribute''s maxLength annotation maps to the column''s maximumSize (for list columns, the maximum size of each item), and is generated into the JSON schema as maxLength (on items for list fields).'
+      - 'maxLength is a workaround: LinkML has no constraint for string length, so it is recorded as an annotation. The Makefile keeps this one annotation in dist/NF.yaml and utils/gen-json-schema-class.py emits it as JSON Schema maxLength, which Synapse supports.'
+      - 'awardID, dataCoordinatingCenter, externalRepositoryUri and releasedDate are defined in this PortalStudy data model schema only; they are not columns in the production view (syn52694652) or its source view (syn52677631).'
   ProtocolTemplate:
     is_a: FileBasedTemplate
     description: Describes protocol document based on https://bioschemas.org/profiles/LabProtocol/0.7-DRAFT.

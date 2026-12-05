@@ -15,6 +15,16 @@
       "type": "string",
       "title": "externalRepositoryUri"
     },
+    "alternateDataRepository": {
+      "description": "Identifier(s) for study data deposited in repositories other than Synapse, given as compact URIs (CURIEs), e.g. geo:GSE145064, dbgap:phs002504.v3.p2, pride.project:PXD052910.",
+      "items": {
+        "type": "string",
+        "maxLength": 60
+      },
+      "maxItems": 8,
+      "type": "array",
+      "title": "alternateDataRepository"
+    },
     "awardID": {
       "items": {
         "type": "string"
@@ -23,7 +33,12 @@
       "title": "awardID"
     },
     "clinicalTrialID": {
-      "type": "string",
+      "items": {
+        "type": "string",
+        "maxLength": 30
+      },
+      "maxItems": 5,
+      "type": "array",
       "title": "clinicalTrialID"
     },
     "dataCoordinatingCenter": {
@@ -42,7 +57,8 @@
         "Under Embargo"
       ],
       "title": "dataStatus",
-      "type": "string"
+      "type": "string",
+      "maxLength": 40
     },
     "dataType": {
       "items": {
@@ -111,8 +127,10 @@
           "weight"
         ],
         "title": "Data",
-        "type": "string"
+        "type": "string",
+        "maxLength": 100
       },
+      "maxItems": 15,
       "type": "array",
       "title": "dataType"
     },
@@ -130,8 +148,10 @@
           "Schwannomatosis-NOS"
         ],
         "title": "DiseaseFocusEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 3,
       "type": "array",
       "title": "diseaseFocus"
     },
@@ -140,13 +160,20 @@
       "title": "embargoEndDate"
     },
     "fundingAgency": {
-      "type": "string",
+      "items": {
+        "type": "string",
+        "maxLength": 49
+      },
+      "maxItems": 5,
+      "type": "array",
       "title": "fundingAgency"
     },
     "grantDOI": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 80
       },
+      "maxItems": 10,
       "type": "array",
       "title": "grantDOI"
     },
@@ -160,7 +187,8 @@
     },
     "initiative": {
       "type": "string",
-      "title": "initiative"
+      "title": "initiative",
+      "maxLength": 100
     },
     "institutions": {
       "items": {
@@ -507,8 +535,10 @@
           "Yale University"
         ],
         "title": "Institution",
-        "type": "string"
+        "type": "string",
+        "maxLength": 242
       },
+      "maxItems": 10,
       "type": "array",
       "title": "institutions"
     },
@@ -561,8 +591,10 @@
           "Vision Loss"
         ],
         "title": "ManifestationEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 5,
       "type": "array",
       "title": "manifestation"
     },
@@ -580,6 +612,7 @@
       "items": {
         "type": "string"
       },
+      "maxItems": 10,
       "type": "array",
       "title": "relatedStudies"
     },
@@ -597,14 +630,17 @@
     },
     "studyLeads": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 40
       },
+      "maxItems": 10,
       "type": "array",
       "title": "studyLeads"
     },
     "studyName": {
       "type": "string",
-      "title": "studyName"
+      "title": "studyName",
+      "maxLength": 256
     },
     "studyStatus": {
       "description": "",
@@ -614,7 +650,8 @@
         "Withdrawn"
       ],
       "title": "studyStatus",
-      "type": "string"
+      "type": "string",
+      "maxLength": 20
     },
     "summary": {
       "type": "string",
