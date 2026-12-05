@@ -14,7 +14,7 @@ This is the **NF Metadata Dictionary** - a LinkML-based data model for the Neuro
 
 **Key Components:**
 - `modules/`: LinkML YAML source files organized by domain (Sample, Assay, Data, etc.)
-- `dist/`: LinkML-generated artifacts - `NF.yaml` (merged model), `NF.ttl` (RDF), `NF.sssom.tsv` (mapping set)
+- `dist/`: LinkML-generated artifacts - `NF.yaml` (merged model), `NF.ttl` (RDF), `NF.sssom.tsv` (mapping set), `NF.synonyms.json` (Synapse search SynonymSet)
 - `registered-json-schemas/`: JSON schemas for Synapse platform validation
 - `NF.jsonld`: Legacy schematic artifact. Still tracked and still referenced by `config.yml`, but **no longer built** - there is no Makefile target and `retold` has been removed from the repo. Model changes do not reach it.
 
@@ -35,16 +35,17 @@ or it will be silently dropped from the merged model.
 
 ### Build the data model:
 ```bash
-make all              # Build all artifacts: dist/NF.yaml, dist/NF.ttl, dist/NF.sssom.tsv
+make all              # Build all artifacts: dist/NF.yaml, dist/NF.ttl, dist/NF.sssom.tsv, dist/NF.synonyms.json
 make NF.yaml          # Build merged LinkML YAML (dist/NF.yaml)
 make NF.ttl           # Build RDF/Turtle (dist/NF.ttl)
 make NF.sssom.tsv     # Build SSSOM mapping set (dist/NF.sssom.tsv)
+make NF.synonyms.json # Compile aliases into the search SynonymSet (dist/NF.synonyms.json)
 make linkml_jsonld    # Build LinkML JSON-LD variant (dist/NF_linkml.jsonld)
 ```
 
 Notes:
 - Target names don't match their output paths (target `NF.ttl` writes `dist/NF.ttl`), so they always
-  run. But the `make dist/NF.yaml` line inside `NF.ttl`/`NF.sssom.tsv` is a no-op whenever
+  run. But the `make dist/NF.yaml` line inside `NF.ttl`/`NF.sssom.tsv`/`NF.synonyms.json` is a no-op whenever
   `dist/NF.yaml` already exists (there is no rule for that path). Run `make all` after editing
   `modules/`, or those targets will consume a stale merged YAML.
 - Artifact diffs are sensitive to your local LinkML version. CI rebuilds `dist/` on merge to main,
