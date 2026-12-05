@@ -17,6 +17,8 @@ on:
       - 'registered-json-schemas/**'
       - 'utils/gen-json-schema-class.py'
       - 'utils/check_schema_limits.py'
+      - 'utils/check_portal_tables.py'
+      - 'utils/sync_portal_tables.py'
       - 'utils/compare.py'
       - 'utils/decide_release.py'
       - 'utils/sync_model_systems.py'
@@ -46,6 +48,7 @@ jobs:
       unit: ${{ steps.filter.outputs.unit == 'true' || github.event_name == 'workflow_dispatch' }}
       docs: ${{ steps.filter.outputs.docs == 'true' || github.event_name == 'workflow_dispatch' }}
       artifacts: ${{ steps.filter.outputs.artifacts == 'true' || github.event_name == 'workflow_dispatch' }}
+      portal: ${{ steps.filter.outputs.portal == 'true' || github.event_name == 'workflow_dispatch' }}
       build_needed: ${{ steps.filter.outputs.model == 'true' || steps.filter.outputs.generator == 'true' || steps.filter.outputs.artifacts == 'true' || github.event_name == 'workflow_dispatch' }}
     permissions:
       # paths-filter reads the PR's file list over the REST API.  Declared explicitly so
@@ -74,11 +77,18 @@ jobs:
               - 'utils/check_schema_limits.py'
               - 'utils/compare.py'
             unit:
+              - 'utils/check_portal_tables.py'
+              - 'utils/sync_portal_tables.py'
               - 'utils/decide_release.py'
               - 'utils/sync_model_systems.py'
               - '.github/workflows/release-new-version.yaml'
             docs:
               - 'docs/**'
+            # The same paths that make sync-portal-tables.yml apply changes on merge.
+            portal:
+              - 'modules/Template/Portal*.yaml'
+              - 'utils/check_portal_tables.py'
+              - 'utils/sync_portal_tables.py'
             # A PR that commits regenerated schemas would make the on-disk baseline equal
             # the generator's output, so nothing would look changed and nothing would be
             # validated.  Detect that and validate everything instead.
@@ -299,6 +309,7 @@ jobs:
             tests/test_schema_escape_hatches.py \
             tests/test_toplevel_properties.py \
             tests/test_enum_harmonization.py \
+            tests/test_max_length.py \
             -q --tb=short 2>&1 | tee pytest_output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
 
@@ -385,6 +396,7 @@ jobs:
         run: |
           pytest tests/test_decide_release.py tests/test_model_system_sync.py \
             tests/test_folder_schema_exemption.py tests/test_workflow_filters.py \
+            tests/test_check_portal_tables.py tests/test_sync_portal_tables.py \
             -q --tb=short 2>&1 | tee unit_output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
 
@@ -480,15 +492,94 @@ jobs:
           fi
           exit 1
 
+  # Read-only plan of what merging does to the production Portal* tables.  The sync on
+  # merge (sync-portal-tables.yml) applies safe resizes and leaves everything else for a
+  # person, so without this a spec it can't apply -- e.g. a list switched to a single
+  # value, or an attribute backed by a column but with no maxLength -- passes here and
+  # only surfaces afterwards in the portal-table-sync issue.  The plan is made for the
+  # base branch's spec too, and only problems the base doesn't already have fail the job.
+  portal-tables:
+    name: Check Portal* specs against their Synapse tables
+    needs: [changes]
+    if: needs.changes.outputs.portal == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+
+      # The base branch's specs, to tell differences this PR causes from existing ones.
+      # On a manual dispatch there is no base, so this is the dispatched ref itself.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: modules/Template
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install synapseclient pyyaml
+
+      - name: Plan the Portal table changes (read-only)
+        id: plan
+        env:
+          SYNAPSE_AUTH_TOKEN: ${{ secrets.DATA_MODEL_SERVICE }}
+        run: |
+          # Exit codes: 0 = nothing new blocked or manual, 1 = this PR adds some,
+          # 2 = couldn't read Synapse.  No --apply: nothing is written.
+          if [ -z "$SYNAPSE_AUTH_TOKEN" ]; then
+            # Fork PRs get no secrets.  Say so rather than reporting a pass.
+            printf '⏭️ Not checked: no Synapse token (fork PR). A maintainer should run sync_portal_tables.py --baseline locally.\n' > portal_tables_report.md
+            echo "exit_code=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          python utils/sync_portal_tables.py --out-dir portal-out --baseline base/modules/Template
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ -s portal-out/pr.md ]; then
+            cp portal-out/pr.md portal_tables_report.md
+            cat portal-out/pr.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '❌ Could not read the Portal tables from Synapse; see the job log.\n' > portal_tables_report.md
+          fi
+
+      - name: Publish Portal tables fragment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-portal
+          path: portal_tables_report.md
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Fail if this PR makes the spec unappliable
+        if: always() && steps.plan.outputs.exit_code != '0'
+        run: |
+          if [ "${{ steps.plan.outputs.exit_code }}" = "2" ]; then
+            echo "::error::Could not read the Portal tables from Synapse; see the plan step's log."
+          else
+            echo "::error::This PR makes a Portal* spec disagree with its Synapse table in a way the sync on merge won't fix - see the Portal tables section of the CI report comment."
+          fi
+          exit 1
+
   # One comment instead of five.  Each job publishes a markdown fragment as an artifact
   # and this assembles them, so the PR carries a short status table with the detail one
   # click away rather than ~64KB spread across separate comments.
   report:
     name: Post CI report
-    needs: [changes, build, pytest, analyze, check-schema-limits, unit-tests]
+    needs: [changes, build, pytest, analyze, check-schema-limits, unit-tests, portal-tables]
     if: |
       !cancelled() && github.event_name == 'pull_request'
-      && needs.changes.outputs.build_needed == 'true'
+      && (needs.changes.outputs.build_needed == 'true' || needs.changes.outputs.portal == 'true')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -509,6 +600,7 @@ jobs:
           ANALYZE: ${{ needs.analyze.result }}
           LIMITS: ${{ needs.check-schema-limits.result }}
           UNIT: ${{ needs.unit-tests.result }}
+          PORTAL: ${{ needs.portal-tables.result }}
           PER_FRAGMENT: '15000'
           MAX_COMMENT: '60000'   # GitHub's limit is 65536; leave headroom for the trailer
         run: |
@@ -531,7 +623,7 @@ jobs:
           # it where one exists.
           summarize() {
             [ -f "$1" ] || { echo "$2"; return; }
-            line=$(grep -m1 -E '^(✅|❌|⚠️|\*\*Model delta|[0-9]+ (passed|failed))' "$1" \
+            line=$(grep -m1 -E '^(✅|❌|⚠️|⏭️|\*\*Model delta|[0-9]+ (passed|failed))' "$1" \
                    | sed -e 's/^\*\*Model delta:\*\* //' -e 's/  */ /g' -e 's/|/\\|/g')
             [ -n "$line" ] && echo "$line" || echo "$2"
           }
@@ -547,11 +639,13 @@ jobs:
             echo "| Tests (units) | $(summarize fragments/unit_report.md "$(icon "$UNIT")") |"
             echo "| Model delta | $(summarize fragments/analysis_output.md "$(icon "$ANALYZE")") |"
             echo "| Schema limits | $(summarize fragments/schema_limits_report.md "$(icon "$LIMITS")") |"
+            echo "| Portal tables (Synapse) | $(summarize fragments/portal_tables_report.md "$(icon "$PORTAL")") |"
             echo ""
 
             for f in fragments/analysis_output.md:"Model changes" \
                      fragments/schema-validation-log.md:"Schema validation" \
                      fragments/schema_limits_report.md:"Schema limits" \
+                     fragments/portal_tables_report.md:"Portal tables (Synapse)" \
                      fragments/pytest_report.md:"Tests (model + schemas)" \
                      fragments/unit_report.md:"Tests (units)"; do
               path="${f%%:*}"; title="${f##*:}"
