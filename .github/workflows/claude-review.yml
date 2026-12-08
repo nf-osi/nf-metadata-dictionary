@@ -7,7 +7,11 @@ name: Claude review
 #    triggers a full review; re-requesting it reviews again. Claude approves
 #    as claude[bot] when a change is delegable and clean (see .claude/CLAUDE.md),
 #    otherwise it leaves a comment review. The nfosi-service request itself
-#    stays pending; that account never reviews.
+#    stays pending; that account never reviews. When Claude is uncertain or the
+#    PR needs a human, it requests nf-osi/dcc-team and adds the
+#    needs-human-review label. nfosi-service is in dcc-team, so the review job
+#    ignores requests made by bots; otherwise team auto-assignment could route
+#    Claude's own team request back to nfosi-service and start another review.
 # 2. Mention `@claude` in a PR comment, review, or inline comment
 #    (e.g. "@claude review" or "@claude why is this slot required?").
 #
@@ -30,6 +34,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.requested_reviewer.login == 'nfosi-service' &&
+      github.event.sender.type != 'Bot' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     concurrency:
@@ -56,7 +61,7 @@ jobs:
             Review this pull request following the "Reviewing pull requests"
             guidance in .claude/CLAUDE.md. Read it before starting.
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr review:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr review:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr edit * --add-reviewer nf-osi/dcc-team),Bash(gh pr edit * --add-label needs-human-review)"
 
   mention:
     name: Respond to @claude

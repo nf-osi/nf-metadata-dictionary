@@ -19,7 +19,7 @@ Otherwise...
 
 ## Choosing a reviewer
 
-**Small changes can be delegated to Claude.** Request `nfosi-service` as the reviewer. That service account stands in for Claude, which reviews the PR and leaves inline comments. If the change is delegable and Claude finds nothing significant, it approves the PR (the approval comes from `claude[bot]`, and the request to `nfosi-service` stays pending). Otherwise it leaves a comment review explaining why. Once Claude approves, or you've addressed what it raised and re-requested `nfosi-service` to get an approval, you can merge. Changes that typically qualify:
+**Small changes can be delegated to Claude.** Request `nfosi-service` as the reviewer. That service account stands in for Claude, which reviews the PR and leaves inline comments. If the change is delegable and Claude finds nothing significant, it approves the PR (the approval comes from `claude[bot]`, and the request to `nfosi-service` stays pending). Otherwise it leaves a comment review explaining why. If the change falls in one of the categories below, or Claude is uncertain (for example, whether a new term duplicates an existing one), it also requests [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team) as a reviewer, adds the `needs-human-review` label, and states the question a human needs to decide. Once Claude approves, or you've addressed what it raised and re-requested `nfosi-service` to get an approval, you can merge. Changes that typically qualify:
 
 - Fixing typos, descriptions, or other wording on existing terms
 - Adding a few enum values that have ontology mappings (`meaning:`) and no near-duplicates in the model

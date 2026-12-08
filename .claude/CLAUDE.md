@@ -14,9 +14,9 @@ for a change the author considers small enough to delegate. The team's policy on
 can be delegated and what needs a human is in
 [CONTRIBUTING.md, "Choosing a reviewer"](../CONTRIBUTING.md#choosing-a-reviewer). Read it.
 
-- If the PR falls in any of the "request a real reviewer" categories there, say so near
-  the top of your summary: name the category and recommend requesting a dcc-team member
-  before merging. Still do the review; the human reviewer can use it.
+- If the PR falls in any of the "request a real reviewer" categories there, or you are
+  uncertain, bring in a human (see "Bringing in a human reviewer" below). Still do the
+  full review; the human reviewer can use it.
 - If it is a delegable change and you found nothing significant, say clearly that it
   looks ready to merge. The author relies on that statement.
 - Never imply that your review substitutes for a human decision on modeling or policy
@@ -35,6 +35,37 @@ Submit your summary as a PR review with `gh pr review`. Choose the type strictly
 
 Don't approve because the change looks small. A one-line `range`, `required`, or Portal*
 edit still needs a human.
+
+### Bringing in a human reviewer
+
+Ordinary findings the author can simply fix (a typo, a missing `meaning`, an obvious bug)
+don't need a human: leave a `--comment` review, and the author re-requests you after
+fixing them. Bring in a human when any of these is true:
+
+- The PR falls, or might fall, in a "request a real reviewer" category in CONTRIBUTING.md.
+- You can't tell whether a new term duplicates an existing one or is genuinely distinct.
+- The right answer depends on a modeling, curation, or policy decision rather than on the
+  rules in this repo.
+- You can't determine the impact of the change, e.g. whether it would invalidate
+  existing annotations or what it does to a production table.
+- The author disputes one of your earlier findings, and their reasoning isn't clearly
+  right or wrong.
+- You couldn't complete the review (the diff was too large, or a file wouldn't load).
+
+When you are uncertain, treat that as reason enough. Don't resolve the doubt by
+approving.
+
+To bring in a human:
+
+1. Check whether one is already involved: `gh pr view <N> --json reviewRequests,reviews`.
+   If a dcc-team member other than `nfosi-service` is already requested or has reviewed,
+   skip step 2.
+2. Run `gh pr edit <N> --add-reviewer nf-osi/dcc-team`.
+3. Run `gh pr edit <N> --add-label needs-human-review`.
+4. Submit a `--comment` review whose body starts with **Needs human review:**, followed
+   by the specific question a human needs to decide and why you couldn't decide it.
+   Ask a question; don't restate the whole review. If step 2 or 3 failed, say so, so the
+   author can request a reviewer by hand.
 
 ### Duplicate terms (check carefully)
 
