@@ -1,8 +1,7 @@
 # NF Metadata Dictionary: guidance for Claude
 
-This repo is the NF metadata dictionary: a LinkML data model (`modules/`, `header.yaml`).
-`dist/NF.yaml`, `NF.jsonld`, and the JSON schemas in `registered-json-schemas/` are generated from it.
-Python utilities and CI live in `utils/`, `scripts/`, `tests/`, and `.github/`.
+The root `CLAUDE.md` covers the repo's architecture, build, and tests. This file holds the
+guidance for reviewing pull requests.
 
 ## Reviewing pull requests
 
@@ -52,10 +51,18 @@ the existing model. Duplicates fragment annotations and are costly to migrate la
   removed without a migration path or deprecation.
 - Term quality: missing or unclear descriptions; missing `meaning` mappings where
   sibling terms have them; naming that's inconsistent with neighboring terms.
+- The term rules in [CONTRIBUTING.md](../CONTRIBUTING.md). Check each one that applies:
+  - Neoplasm values in `Tumor` and `ManifestationEnum` must use identical labels. If a
+    PR adds one to one enum, check whether the other needs it too.
+  - New enum labels for file annotation templates should be 80 characters or fewer.
+  - Edits to a Portal* class (one with `synapse_table_id`) change a production Synapse
+    table on merge. Every column-backed attribute needs `annotations.maxLength`, plus
+    `maximum_cardinality` if it's a list, and every enum value in its range must fit.
+    Point out any column the change widens.
 - Bugs in Python, Makefile, or workflow changes.
-- CI rebuilds generated artifacts on main. Don't flag a `dist/` or `NF.jsonld` that
-  hasn't been regenerated, unless the PR edits those files by hand in a way that
-  disagrees with the source.
+- CI rebuilds `dist/` and `registered-json-schemas/` on main, so don't flag them for not
+  being regenerated. Do flag hand edits to them or to `NF.jsonld`, a legacy artifact
+  that is no longer built.
 
 Use inline comments for specific issues. Post one top-level summary comment, and say
 plainly if you found nothing significant. Don't repeat issues other reviewers have

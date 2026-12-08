@@ -32,6 +32,7 @@ Otherwise...
 - Changes `range`, `required`, `multivalued`, patterns, or validation `rules/`, since these can invalidate existing annotations
 - Deprecates, renames, or removes any term (see [Guidelines for modifying existing terms](#guidelines-for-modifying-existing-terms))
 - Adds terms that resemble existing ones, or adds a large batch of terms
+- Edits a Portal* class (any class with `synapse_table_id`), since merging changes a production Synapse table (see [Portal* classes and their Synapse tables](#portal-classes-and-their-synapse-tables))
 - Touches the release or schema-registration pipeline (`.github/workflows/release-new-version.yaml`, `Makefile`, `utils/gen-json-schema-class.py`), secrets, or permissions
 - Reflects a policy or curation decision (e.g., how a funder's or consortium's data should be annotated) rather than a mechanical fix
 - Has Claude review findings you disagree with or can't resolve
