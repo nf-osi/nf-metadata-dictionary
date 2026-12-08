@@ -4,7 +4,10 @@ name: Claude review
 #
 # 1. Add `nfosi-service` as a reviewer. GitHub can't list an app in the
 #    reviewers menu, so this account stands in for Claude. Requesting it
-#    triggers a full review; re-requesting it reviews again.
+#    triggers a full review; re-requesting it reviews again. Claude approves
+#    as claude[bot] when a change is delegable and clean (see .claude/CLAUDE.md),
+#    otherwise it leaves a comment review. The nfosi-service request itself
+#    stays pending; that account never reviews.
 # 2. Mention `@claude` in a PR comment, review, or inline comment
 #    (e.g. "@claude review" or "@claude why is this slot required?").
 #
@@ -53,7 +56,7 @@ jobs:
             Review this pull request following the "Reviewing pull requests"
             guidance in .claude/CLAUDE.md. Read it before starting.
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr review:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
 
   mention:
     name: Respond to @claude

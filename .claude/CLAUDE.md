@@ -15,12 +15,26 @@ can be delegated and what needs a human is in
 [CONTRIBUTING.md, "Choosing a reviewer"](../CONTRIBUTING.md#choosing-a-reviewer). Read it.
 
 - If the PR falls in any of the "request a real reviewer" categories there, say so near
-  the top of your summary comment: name the category and recommend requesting a
-  dcc-team member before merging. Still do the review; the human reviewer can use it.
+  the top of your summary: name the category and recommend requesting a dcc-team member
+  before merging. Still do the review; the human reviewer can use it.
 - If it is a delegable change and you found nothing significant, say clearly that it
   looks ready to merge. The author relies on that statement.
 - Never imply that your review substitutes for a human decision on modeling or policy
   questions.
+
+### Approving
+
+Submit your summary as a PR review with `gh pr review`. Choose the type strictly:
+
+- `--approve` only when **both** hold: the PR is in none of the "request a real reviewer"
+  categories, and you found nothing significant (or the author has addressed everything
+  you raised before). If you are unsure whether a category applies, it applies.
+- `--comment` in every other case, including when the only problems are a human-reviewer
+  category.
+- Never use `--request-changes`.
+
+Don't approve because the change looks small. A one-line `range`, `required`, or Portal*
+edit still needs a human.
 
 ### Duplicate terms (check carefully)
 
@@ -64,6 +78,6 @@ the existing model. Duplicates fragment annotations and are costly to migrate la
   being regenerated. Do flag hand edits to them or to `NF.jsonld`, a legacy artifact
   that is no longer built.
 
-Use inline comments for specific issues. Post one top-level summary comment, and say
-plainly if you found nothing significant. Don't repeat issues other reviewers have
+Use inline comments for specific issues. Put the summary in the body of your one
+`gh pr review` (see "Approving"), and say plainly if you found nothing significant. Don't repeat issues other reviewers have
 already raised.
