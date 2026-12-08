@@ -44,8 +44,64 @@ Do not edit it by hand; add or fix `aliases` in `modules/` instead.
 How the compiler turns aliases into rules:
 
 - Every term is written as the analyzer sees it before the synonym filter: split by the standard tokenizer and lowercased. So `next generation sequencing` is dropped as redundant with `next-generation sequencing`, while `NGS` is kept, and commas in labels such as `Lymph Node, NOS` cannot break the rule syntax.
-- A value and its aliases form one equivalence rule (`a, b, c`). An alias that is a single token of 3 characters or fewer gets a keep rule (`afm => afm, atomic force microscopy`) instead. The value itself always stays in the equivalence group, so searching `comma separated values` still finds files annotated `csv`.
-- An alias is skipped, and printed when the file is built, if it is itself another permissible value, belongs to more than one value, or is a single character. Most of these point at aliases worth fixing in `modules/`.
+- A value and its aliases form one equivalence rule (`a, b, c`).
+  A single token of 3 characters or fewer is only ever reached one way, so it never pulls its own unrelated hits into a longer term's results.
+- An alias is skipped, and printed when the file is built, when a rule for it would make search worse.
+
+### From `aliases` to rules
+
+`modules/Assay/Assay.yaml` has:
+
+```yaml
+atomic force microscopy:
+  aliases:
+  - scanning force microscopy
+  - AFM
+  - atomic force imaging
+  - SFM
+```
+
+which compiles to:
+
+```
+atomic force microscopy, atomic force imaging, scanning force microscopy
+afm => afm, atomic force microscopy, atomic force imaging, scanning force microscopy
+sfm => sfm, atomic force microscopy, atomic force imaging, scanning force microscopy
+```
+
+Searching "AFM" finds files annotated `atomic force microscopy` and keeps its own "afm" hits.
+Searching "scanning force microscopy" finds the same files without pulling in every "afm" hit.
+
+When the value itself is the short token, it is reached from its aliases but does not expand to them.
+`Ct` in `modules/Experiment/Unit.yaml` compiles to:
+
+```
+cycle threshold => cycle threshold, ct
+```
+
+Searching "cycle threshold" finds files annotated `Ct`, but searching "ct" does not pull in qPCR files for someone looking for CT imaging.
+
+### Why some aliases get skipped
+
+| Alias | Listed on | Skipped because |
+|---|---|---|
+| `immunofluorescence` | `image` | it is a permissible value itself, so a rule would merge two concepts |
+| `acoustic neuroma` | `schwannoma` and `vestibular schwannoma` | it is listed on two values, so it has no single meaning |
+| `F`, `IS` | `Female`, `DUO:0000028` | it is shorter than 3 characters, so it would expand common words like "is" in every query |
+| `other-open` | License `UNKNOWN` | `Unknown` is also a value in Sex, Genotype, and other enums that do not list it, so it would match every file with Sex = Unknown |
+
+Most skips point at aliases worth fixing in `modules/`.
+`acoustic neuroma` only means vestibular schwannoma, so removing it from `schwannoma` brings the rule back.
+When the same value appears in several enums, copying its aliases to each of them brings them back, as long as it really is one concept in all of them.
+
+### Checking a term
+
+```bash
+make NF.synonyms.json
+grep -w afm dist/NF.synonyms.json
+```
+
+The build also prints every skipped alias with its reason.
 
 ## Canonical Example
 

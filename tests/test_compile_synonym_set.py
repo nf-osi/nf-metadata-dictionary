@@ -37,10 +37,14 @@ def test_long_aliases_are_equivalent_and_lowercased():
     assert rules == ["malignant peripheral nerve sheath tumor, malignant schwannoma"]
 
 
-def test_short_canonical_value_stays_reachable_from_its_aliases():
-    # Files are annotated "csv", so searching the long form has to reach "csv".
-    rules = _rules(_schema(Format={"csv": {"aliases": ["comma separated values"]}}))
-    assert rules == ["csv, comma separated values"]
+def test_short_value_is_reached_from_its_aliases_but_does_not_expand():
+    # Files are annotated "tsv", so every alias must reach "tsv"; but searching
+    # the short token "tsv" must not pull in every "tab delimited" hit.
+    rules = _rules(_schema(Format={"tsv": {"aliases": ["tab-delimited", "tab separated values", "tab"]}}))
+    assert rules == [
+        "tab delimited, tab separated values => tab delimited, tab separated values, tsv",
+        "tab => tab, tab delimited, tab separated values, tsv",
+    ]
 
 
 def test_punctuation_in_labels_cannot_break_rule_syntax():
@@ -72,10 +76,29 @@ def test_alias_that_is_another_value_or_ambiguous_is_skipped_and_reported():
 
 def test_same_value_in_several_enums_yields_one_rule():
     rules = _rules(_schema(
-        Sex={"Unknown": {"aliases": ["Not Known", "U"]}},
-        Genotype={"Unknown": {"aliases": ["not known", "Unknown/Not Stated"]}},
+        Sex={"Unknown": {"aliases": ["Not Known", "Unknown/Not Stated"]}},
+        Genotype={"Unknown": {"aliases": ["not known", "unknown not stated"]}},
     ))
     assert rules == ["unknown, not known, unknown not stated"]
+
+
+def test_alias_not_every_same_named_value_lists_is_skipped_and_reported():
+    # License UNKNOWN and Sex Unknown are one search term but different concepts;
+    # an alias only License lists would leak into every file with Sex = Unknown,
+    # even though Sex lists no aliases at all.
+    synonym_set, skipped = compile_synonym_set(_schema(
+        License={"UNKNOWN": {"aliases": ["other-open"]}},
+        Sex={"Unknown": {}},
+    ))
+    assert synonym_set["definition"]["synonyms"] == []
+    assert [(term, alias) for term, alias, _ in skipped] == [("unknown", "other open")]
+
+
+def test_common_two_letter_alias_does_not_expand_queries():
+    # "is" is the DUO code for institution-specific restriction, and a word in
+    # nearly every sentence-like query.
+    rules = _rules(_schema(Duo={"institution specific restriction": {"aliases": ["IS", "ISR"]}}))
+    assert rules == ["isr => isr, institution specific restriction"]
 
 
 def test_resource_identity_matches_issue_902():
