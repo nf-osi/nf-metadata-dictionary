@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'modules/**'
+      - 'utils/compile_synonym_set.py'
 
 concurrency:
   group: rebuild-artifacts-main
@@ -44,11 +45,12 @@ jobs:
       - name: Commit all artifacts if there are changes
         id: commit_artifacts
         run: |
-          if [[ $(git diff --exit-code) ]]; then
+          # Stage first so new untracked artifacts (e.g. dist/NF.synonyms.json) count as changes.
+          git add dist/NF.yaml dist/NF.ttl dist/NF.sssom.tsv dist/NF.synonyms.json registered-json-schemas/
+          if ! git diff --cached --quiet; then
             echo "Artifacts have changed and will be committed to main"
             git config --local user.email "nf-osi@sagebionetworks.org"
             git config --local user.name "nf-osi[bot]"
-            git add dist/NF.yaml dist/NF.ttl dist/NF.sssom.tsv registered-json-schemas/
             git commit -m "Rebuild all artifacts [skip ci]"
             echo "artifacts_changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -71,3 +73,10 @@ jobs:
           repo: nf-osi/dcc-site
           ref: refs/heads/main
           token: ${{ secrets.SERVICE_TOKEN }}
+
+      # Last step so a Synapse failure fails the job without skipping the dcc-site
+      # dispatch. Not gated on artifacts_changed: the script compares against the live
+      # set and only writes when they differ, so a run that failed to register is
+      # retried by the next merge instead of leaving Synapse stale.
+      - name: Register search SynonymSet with Synapse
+        run: python utils/register-synonyms.py --file dist/NF.synonyms.json --create

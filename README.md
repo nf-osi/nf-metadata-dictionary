@@ -15,6 +15,7 @@ We keep the main one, `NF.jsonld`, in the root of the repository, while others a
 | `dist/NF_linkml.jsonld` | JSON-LD from LinkML, best if you want to compare/combine our model with others maintained in LinkML, e.g. see here. There are differences with the `NF.jsonld`. | ✅ (validated) | ❌ | ✅ (auto-committed) | N/A |
 | `dist/NF.ttl` | Basically same as above but in Turtle format. | ✅ (validated) | ❌ | ✅ (auto-committed) | N/A |
 | `dist/NF.sssom.tsv` | [SSSOM](https://mapping-commons.github.io/sssom/) mapping set of the model's ontology mappings (permissible-value `meaning:` + class/slot `*_mappings`), for FAIR reuse and cross-model term alignment. | ✅ (validated) | ❌ | ✅ (auto-committed) | N/A |
+| `dist/NF.synonyms.json` | Synapse search `SynonymSet` (`org.synapse.nf-all-synonyms`) compiled from permissible-value aliases, see [dev/SYNAPSE_SEARCH.md](dev/SYNAPSE_SEARCH.md). | ✅ | ❌ | ✅ (auto-committed) | ✅ (on merge to `main`, when changed) |
 
 **Note:** All artifacts are built and validated during PRs but not committed to avoid merge conflicts. All artifacts are automatically rebuilt and committed to `main` after merge. **JSON schemas are only registered with Synapse during versioned releases** (see [release workflow](.github/workflows/release-new-version.yaml)).
 
