@@ -72,20 +72,15 @@ To bring in a human:
 Every new term (enum `permissible_values`, class, or slot) must be checked against
 the existing model. Duplicates fragment annotations and are costly to migrate later.
 
-- Search all of `modules/` for the new term, not just the file being edited. Look for:
-  - case, spelling, punctuation, and plural/singular variants
-  - abbreviations and expanded forms
-  - existing `aliases`
-  - entries in `term_synonyms.csv`
-  - any existing term with the same `meaning` (ontology CURIE)
+- Run the full search in
+  [CONTRIBUTING.md, "Checking for duplicates"](../CONTRIBUTING.md#checking-for-duplicates)
+  for every new term yourself. Don't assume the author already did it.
 - If you find a likely duplicate or near-duplicate, flag it with an inline comment.
   Link the existing term (file and line) and ask the author to reuse it.
   If the new term really is distinct, ask them to explain how it differs.
 - New terms that are similar to existing ones need a stated justification in the
   PR description or in the term's `description`. If none is given, request one.
   Don't approve the addition on the assumption that it's fine.
-- Batch additions (many terms at once) need the same check for each term,
-  including duplicates within the batch itself.
 
 ### Other review focus
 

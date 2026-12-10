@@ -22,7 +22,7 @@ Otherwise...
 **Small changes can be delegated to Claude.** Request `nfosi-service` as the reviewer. That service account stands in for Claude, which reviews the PR and leaves inline comments. If the change is delegable and Claude finds nothing significant, it approves the PR (the approval comes from `claude[bot]`, and the request to `nfosi-service` stays pending). Otherwise it leaves a comment review explaining why. If the change falls in one of the categories below, or Claude is uncertain (for example, whether a new term duplicates an existing one), it also requests [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team) as a reviewer, adds the `needs-human-review` label, and states the question a human needs to decide. Once Claude approves, or you've addressed what it raised and re-requested `nfosi-service` to get an approval, you can merge. Changes that typically qualify:
 
 - Fixing typos, descriptions, or other wording on existing terms
-- Adding a few enum values that have ontology mappings (`meaning:`) and no near-duplicates in the model
+- Adding a few enum values that have ontology mappings (`meaning:`) and no near-duplicates in the model (see [Checking for duplicates](#checking-for-duplicates))
 - Adding `aliases` or `term_synonyms.csv` entries
 - Docs-only changes, or minor test and tooling fixes
 
@@ -48,6 +48,22 @@ If you are proposing a new term, then we require a source for the definition. Th
     Provide a different source URL - this may be a Wikipedia entry, link to a commercial web site, or other URL.
     If you are a Sage Bionetworks employee and cannot find a source URL, then use "Sage Bionetworks" as the source and your own definition.
     If you are not (nor are you working with a Sage Bionetworks supported community) it is up to you for a strategy for controlling new terms to be added.
+
+### Checking for duplicates
+
+Before adding a term (an enum value, class, or slot), make sure the model doesn't already have it. A duplicate splits annotations of one concept across two values, and fixing that later means migrating every existing annotation. Search all of `modules/`, not just the file you're editing, for:
+
+- case, spelling, punctuation, and plural/singular variants of the term
+- abbreviations and expanded forms
+- existing `aliases`
+- entries in `term_synonyms.csv`
+- any existing term with the same `meaning` (ontology CURIE)
+
+If you're adding a batch of terms, check each one, including against the others in the batch.
+
+A shared `meaning` across different enums is sometimes intentional, for example the matching values in `Tumor` and `ManifestationEnum`, or clinical enums that reuse one NCIT code. Within a single enum, it almost always means a duplicate.
+
+If an existing term covers the concept, use it instead of adding a new one. If your term resembles an existing one but is genuinely distinct, explain how it differs in the PR description or in the term's `description`.
 
 ## Guidelines for modifying existing terms
 
