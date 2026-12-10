@@ -4,14 +4,17 @@ name: Claude review
 #
 # 1. Add `nfosi-service` as a reviewer. GitHub can't list an app in the
 #    reviewers menu, so this account stands in for Claude. Requesting it
-#    triggers a full review; re-requesting it reviews again. Claude approves
-#    as claude[bot] when a change is delegable and clean (see .claude/CLAUDE.md),
-#    otherwise it leaves a comment review. The nfosi-service request itself
-#    stays pending; that account never reviews. When Claude is uncertain or the
-#    PR needs a human, it requests nf-osi/dcc-team and adds the
-#    needs-human-review label. nfosi-service is in dcc-team, so the review job
-#    ignores requests made by bots; otherwise team auto-assignment could route
-#    Claude's own team request back to nfosi-service and start another review.
+#    triggers a review; re-requesting it reviews again. Authors may self-merge
+#    small changes, and this gives them a second opinion first: Claude says
+#    whether the PR qualifies for self-merge, how well it addresses its linked
+#    issue, and what CI can't catch (see .claude/CLAUDE.md). It only comments:
+#    the allowed tools include `gh pr comment` but not `gh pr review`, so it
+#    can't approve or request changes. The nfosi-service request stays pending;
+#    that account never reviews. When Claude is uncertain or the PR needs a
+#    human, it requests nf-osi/dcc-team and adds the needs-human-review label.
+#    nfosi-service is in dcc-team, so the review job ignores requests made by
+#    bots; otherwise team auto-assignment could route Claude's own team request
+#    back to nfosi-service and start another review.
 # 2. Mention `@claude` in a PR comment, review, or inline comment
 #    (e.g. "@claude review" or "@claude why is this slot required?").
 #
@@ -37,6 +40,8 @@ jobs:
       github.event.sender.type != 'Bot' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # Claude waits for main-ci before summarizing, so allow for a full CI run.
+    timeout-minutes: 45
     concurrency:
       group: claude-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
@@ -46,6 +51,8 @@ jobs:
       issues: write
       id-token: write
       actions: read
+      checks: read
+      statuses: read
     steps:
       - uses: actions/checkout@v6
         with:
@@ -61,7 +68,7 @@ jobs:
             Review this pull request following the "Reviewing pull requests"
             guidance in .claude/CLAUDE.md. Read it before starting.
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr review:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr edit * --add-reviewer nf-osi/dcc-team),Bash(gh pr edit * --add-label needs-human-review)"
+            --allowedTools "Read,Glob,Grep,WebFetch(domain:www.ebi.ac.uk),mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh issue view:*),Bash(gh pr edit * --add-reviewer nf-osi/dcc-team),Bash(gh pr edit * --add-label needs-human-review)"
 
   mention:
     name: Respond to @claude

@@ -14,19 +14,21 @@ Otherwise...
 1) Create a new branch or fork to make your changes. 
 2) Edit the relevant source file under `modules/` to make your proposed addition, removal, or modification. `modules/` holds the term definitions. Do not hand-edit `dist/`, `registered-json-schemas/`, or `NF.jsonld`: the first two are build outputs, and `NF.jsonld` is a legacy artifact that is no longer rebuilt by the pipeline.
 3) Push the change to your branch. A GitHub Action will rebuild the generated artifacts and validate them, reporting back on your pull request. Do not commit rebuilt artifacts yourself - `dist/` and `registered-json-schemas/` are regenerated and committed automatically after merge. _Your change should be as atomic as possible - e.g., don't lump together many unrelated changes into a single issue or pull request. You may be requested to split them out._
-4) File a pull request with your change and request a reviewer; see [Choosing a reviewer](#choosing-a-reviewer).
+4) File a pull request with your change. Small changes you can merge yourself; others need a reviewer from dcc-team. See [Choosing a reviewer](#choosing-a-reviewer).
 5) Once your pull request is merged, your change goes out in the next scheduled release (the 1st and 15th of each month). If it can't wait, anyone on [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team) can cut an ad hoc release; see [Release Procedures](README.md#release-procedures).
 
 ## Choosing a reviewer
 
-**Small changes can be delegated to Claude.** Request `nfosi-service` as the reviewer. That service account stands in for Claude, which reviews the PR and leaves inline comments. If the change is delegable and Claude finds nothing significant, it approves the PR (the approval comes from `claude[bot]`, and the request to `nfosi-service` stays pending). Otherwise it leaves a comment review explaining why. If the change falls in one of the categories below, or Claude is uncertain (for example, whether a new term duplicates an existing one), it also requests [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team) as a reviewer, adds the `needs-human-review` label, and states the question a human needs to decide. Once Claude approves, or you've addressed what it raised and re-requested `nfosi-service` to get an approval, you can merge. Changes that typically qualify:
+**Small changes can be self-merged.** If you have write access and every part of your change is in this list, you can merge it yourself once CI passes:
 
 - Fixing typos, descriptions, or other wording on existing terms
 - Adding a few enum values that have ontology mappings (`meaning:`) and no near-duplicates in the model (see [Checking for duplicates](#checking-for-duplicates))
 - Adding `aliases` or `term_synonyms.csv` entries
 - Docs-only changes, or minor test and tooling fixes
 
-**Request a real reviewer from [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team)** (in addition to, or instead of, Claude) when the change:
+If you're contributing from a fork or don't have write access, ask someone on [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team) to merge.
+
+**Request a reviewer from [dcc-team](https://github.com/orgs/nf-osi/teams/dcc-team)** when the change:
 
 - Adds new classes, slots, or templates, or changes which slots a template uses
 - Changes `range`, `required`, `multivalued`, patterns, or validation `rules/`, since these can invalidate existing annotations
@@ -35,9 +37,17 @@ Otherwise...
 - Edits a Portal* class (any class with `synapse_table_id`), since merging changes a production Synapse table (see [Portal* classes and their Synapse tables](#portal-classes-and-their-synapse-tables))
 - Touches the release or schema-registration pipeline (`.github/workflows/release-new-version.yaml`, `Makefile`, `utils/gen-json-schema-class.py`), secrets, or permissions
 - Reflects a policy or curation decision (e.g., how a funder's or consortium's data should be annotated) rather than a mechanical fix
-- Has Claude review findings you disagree with or can't resolve
+- Got a Claude summary (below) that you disagree with or can't resolve
 
-When in doubt, ask a human. Claude's review is meant to take routine changes off the team's plate, not to replace judgment on modeling decisions.
+**Optional: a second opinion from Claude before you self-merge.** Request `nfosi-service` as a reviewer to get a summary from a fresh Claude session, one that didn't write or discuss the change with you. GitHub can't list apps in the reviewers menu, so that service account stands in for Claude. Claude leaves inline comments and one summary comment covering:
+
+- whether the change qualifies for self-merge, and why
+- how well the changes address the GitHub issue the PR resolves (link it in the PR description, e.g. `Fixes #123`)
+- what CI can't check, such as near-duplicate terms, `meaning` mappings that don't match their ontology term, and naming or definitions inconsistent with neighboring terms
+
+Claude only comments; it never approves or requests changes, so the decision to merge stays yours. If it finds the change needs a human, or can't decide, it requests dcc-team, adds the `needs-human-review` label, and states the question a human needs to answer. The `nfosi-service` request stays pending; re-request it after you push changes to get another pass. Claude doesn't run on PRs from forks.
+
+When in doubt, ask a human. Claude's summary is a check on routine changes, not a replacement for judgment on modeling decisions.
 
 ## Guidelines for proposing new terms
 
