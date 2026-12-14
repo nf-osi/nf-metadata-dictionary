@@ -33,9 +33,9 @@ python utils/register-synonyms.py --file tests/search/synonym_set_nf_domain.json
 
 The JSON files above are intentionally minimal test fixtures. They are useful as understandable examples and for verifying the Synapse search-management, but they are not the source for NF search synonyms.
 
-### Generated `all-synonyms` set
+### Generated `all_synonyms` set
 
-The real synonym set, `org.synapse.nf-all-synonyms`, is compiled from permissible-value `aliases` in the model.
+The real synonym set, `org.synapse.nf-all_synonyms`, is compiled from permissible-value `aliases` in the model.
 Do not edit it by hand; add or fix `aliases` in `modules/` instead.
 
 - `make NF.synonyms.json` runs `utils/compile_synonym_set.py` and writes `dist/NF.synonyms.json`. It is part of `make all`.
