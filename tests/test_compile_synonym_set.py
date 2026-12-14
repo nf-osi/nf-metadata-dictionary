@@ -1,5 +1,6 @@
 """Behavior of utils/compile_synonym_set.py on small synthetic schemas."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -104,5 +105,8 @@ def test_common_two_letter_alias_does_not_expand_queries():
 def test_resource_identity_matches_issue_902():
     synonym_set, _ = compile_synonym_set(_schema())
     assert synonym_set["organizationName"] == "org.synapse.nf"
+    # Check the rule Synapse actually enforces, not a literal: a fixed string is how the
+    # hyphenated name passed CI in the first place (see Belinda's review on #1101).
+    assert re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", synonym_set["name"]), synonym_set["name"]
     assert synonym_set["name"] == "all_synonyms"
     assert synonym_set["definition"] == {"type": "synonym_graph", "synonyms": []}
