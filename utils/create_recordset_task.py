@@ -6,10 +6,14 @@ This script automatically:
 - Creates a RecordSet with schema binding (optional)
 - Creates a CurationTask for record-based metadata
 - Creates a DataGrid interface for the RecordSet
+- Opens the task's Grid session to anyone with EDIT access on the RecordSet
+  (SOURCE_BENEFACTOR), so contributors share one session instead of each
+  working in a private copy; override with --authorization-mode
 
 Requirements:
-  synapseclient>=4.12.0 (the synapseclient.extensions.curator module is not available
-  in earlier releases)
+  synapseclient>=4.14.0 (4.12.0 for the synapseclient.extensions.curator module;
+  4.14.0 for synapseclient.models.curation.AuthorizationMode and the
+  create_record_based_metadata_task authorization_mode argument)
   pandas (required by synapseclient's create_record_based_metadata_task, but not
   installed as a synapseclient dependency)
 """
@@ -124,6 +128,7 @@ def create_recordset_task(
     instructions: str = "Please add metadata records",
     bind_schema: bool = True,
     assignee: str = None,
+    authorization_mode: str = "SOURCE_BENEFACTOR",
     auth_token: str = None
 ) -> dict:
     """
@@ -143,12 +148,28 @@ def create_recordset_task(
         bind_schema: Whether to bind JSON schema to RecordSet (default: True)
         assignee: Username, team name, or numeric principal ID to assign the task
                   to (optional)
+        authorization_mode: Who may join the task's Grid session.
+                  'SOURCE_BENEFACTOR' (default) lets anyone with EDIT access on the
+                  RecordSet's benefactor join the same session, so contributors
+                  collaborate on one grid instead of each opening a private copy.
+                  'SESSION_OWNER' restricts it to whoever opened the session and
+                  their team.
         auth_token: Synapse authentication token (if None, reads from env)
 
     Returns:
         Dictionary with recordset_id, task_id, data_grid_id, schema_uri, and project_id
     """
     from synapseclient import Synapse
+    from synapseclient.models.curation import AuthorizationMode
+
+    # Fail before any Synapse work if the mode is misspelled.
+    try:
+        resolved_authorization_mode = AuthorizationMode(authorization_mode)
+    except ValueError:
+        raise ValueError(
+            f"Unknown authorization_mode {authorization_mode!r}. Expected one of: "
+            f"{', '.join(mode.value for mode in AuthorizationMode)}"
+        ) from None
 
     # Get auth token
     if auth_token is None:
@@ -212,6 +233,7 @@ def create_recordset_task(
     print(f"  Upsert Keys: {upsert_keys if upsert_keys else 'Not specified'}")
     print(f"  Bind Schema: {bind_schema}")
     print(f"  Assignee: {assignee_principal_id or 'Not specified'}")
+    print(f"  Authorization mode: {resolved_authorization_mode.value}")
 
     # Import the helper function from synapseclient
     try:
@@ -226,8 +248,8 @@ def create_recordset_task(
             ) from e
         raise ImportError(
             "The create_record_based_metadata_task function is not available. "
-            "Please upgrade synapseclient to 4.12.0 or later:\n"
-            "  pip install 'synapseclient>=4.12.0'"
+            "Please upgrade synapseclient to 4.14.0 or later:\n"
+            "  pip install 'synapseclient>=4.14.0'"
         ) from e
 
     # Create the record-based metadata task
@@ -241,7 +263,8 @@ def create_recordset_task(
         'curation_task_name': curation_task_name,
         'instructions': instructions,
         'schema_uri': schema_uri,
-        'bind_schema_to_record_set': bind_schema
+        'bind_schema_to_record_set': bind_schema,
+        'authorization_mode': resolved_authorization_mode
     }
 
     # Only include upsert_keys if provided
@@ -266,7 +289,8 @@ def create_recordset_task(
         "project_id": project_id,
         "folder_id": folder_id,
         "record_set_name": record_set_name,
-        "assignee_principal_id": assignee_principal_id
+        "assignee_principal_id": assignee_principal_id,
+        "authorization_mode": resolved_authorization_mode.value
     }
 
 
@@ -374,6 +398,18 @@ Notes:
     )
 
     parser.add_argument(
+        '--authorization-mode',
+        choices=['SOURCE_BENEFACTOR', 'SESSION_OWNER'],
+        default='SOURCE_BENEFACTOR',
+        help=(
+            'Who may join the task\'s Grid session. SOURCE_BENEFACTOR (default) lets '
+            'anyone with EDIT access on the RecordSet collaborate in one shared '
+            'session; SESSION_OWNER restricts it to whoever opened the session and '
+            'their team.'
+        )
+    )
+
+    parser.add_argument(
         '--bind-schema',
         action='store_true',
         default=True,
@@ -406,7 +442,8 @@ Notes:
             upsert_keys=args.upsert_keys,
             instructions=args.instructions,
             bind_schema=args.bind_schema,
-            assignee=args.assignee
+            assignee=args.assignee,
+            authorization_mode=args.authorization_mode
         )
 
         if args.output_format == 'github':
