@@ -104,5 +104,5 @@ def test_common_two_letter_alias_does_not_expand_queries():
 def test_resource_identity_matches_issue_902():
     synonym_set, _ = compile_synonym_set(_schema())
     assert synonym_set["organizationName"] == "org.synapse.nf"
-    assert synonym_set["name"] == "all-synonyms"
+    assert synonym_set["name"] == "all_synonyms"
     assert synonym_set["definition"] == {"type": "synonym_graph", "synonyms": []}

@@ -36,7 +36,7 @@ from pathlib import Path
 import yaml
 
 ORGANIZATION = "org.synapse.nf"
-NAME = "all-synonyms"
+NAME = "all_synonyms"
 DESCRIPTION = (
     "Generated from permissible-value aliases in the NF data model by "
     "utils/compile_synonym_set.py. Do not edit by hand; edit `aliases` in modules/."
