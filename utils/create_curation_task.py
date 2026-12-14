@@ -6,14 +6,19 @@ This script automatically:
 - Binds JSON schema to the upload folder (optional, default: True)
 - Creates EntityView (file view) for the upload folder
 - Creates CurationTask with specified datatype and instructions
+- Opens the task's Grid session to anyone with EDIT access on the folder
+  (SOURCE_BENEFACTOR), so contributors share one session instead of each
+  working in a private copy; override with --authorization-mode
 
 The task display name is enforced as "{folder name} ({folder ID})" per our
 team's task naming convention.
 The project ID is derived from the folder.
 
 Requirements:
-  synapseclient>=4.12.0 (needs synapseclient.extensions.curator.utils.project_id_from_entity_id,
-  not available in earlier releases)
+  synapseclient>=4.14.0 (4.12.0 for
+  synapseclient.extensions.curator.utils.project_id_from_entity_id; 4.14.0 for
+  synapseclient.models.curation.AuthorizationMode and the
+  suggested_authorization_mode task property)
 """
 
 import argparse
@@ -281,6 +286,7 @@ def create_curation_task(
     bind_schema: bool = True,
     replace: bool = False,
     assignee: str = None,
+    authorization_mode: str = "SOURCE_BENEFACTOR",
     auth_token: str = None
 ) -> dict:
     """
@@ -301,6 +307,12 @@ def create_curation_task(
                   task to (optional). If provided, the assignee's existing permissions
                   on the upload folder are checked and a warning is printed if they're
                   insufficient — this script never modifies folder sharing settings.
+        authorization_mode: Who may join the task's Grid session.
+                  'SOURCE_BENEFACTOR' (default) lets anyone with EDIT access on the
+                  folder's benefactors join the same session, so contributors
+                  collaborate on one grid instead of each opening a private copy.
+                  'SESSION_OWNER' restricts it to whoever opened the session and
+                  their team.
         auth_token: Synapse authentication token (if None, reads from env)
 
     Returns:
@@ -310,9 +322,19 @@ def create_curation_task(
     from synapseclient.extensions.curator.utils import project_id_from_entity_id
     from synapseclient.models import Folder
     from synapseclient.models.curation import (
+        AuthorizationMode,
         CurationTask,
         FileBasedMetadataTaskProperties
     )
+
+    # Fail before any Synapse work if the mode is misspelled.
+    try:
+        resolved_authorization_mode = AuthorizationMode(authorization_mode)
+    except ValueError:
+        raise ValueError(
+            f"Unknown authorization_mode {authorization_mode!r}. Expected one of: "
+            f"{', '.join(mode.value for mode in AuthorizationMode)}"
+        ) from None
 
     # Get auth token
     if auth_token is None:
@@ -416,6 +438,7 @@ def create_curation_task(
     print(f"  Data type: {data_type}")
     if assignee_principal_id:
         print(f"  Assignee: {assignee_principal_id}")
+    print(f"  Authorization mode: {resolved_authorization_mode.value}")
 
     task = CurationTask(
         project_id=project_id,
@@ -424,7 +447,8 @@ def create_curation_task(
         assignee_principal_id=assignee_principal_id,
         task_properties=FileBasedMetadataTaskProperties(
             upload_folder_id=upload_folder_id,
-            file_view_id=file_view.id
+            file_view_id=file_view.id,
+            suggested_authorization_mode=resolved_authorization_mode
         )
     )
 
@@ -440,7 +464,8 @@ def create_curation_task(
         "data_type": data_type,
         "schema_uri": schema_uri,
         "project_id": project_id,
-        "assignee_principal_id": assignee_principal_id
+        "assignee_principal_id": assignee_principal_id,
+        "authorization_mode": resolved_authorization_mode.value
     }
 
 
@@ -546,6 +571,17 @@ Notes:
     )
 
     parser.add_argument(
+        '--authorization-mode',
+        choices=['SOURCE_BENEFACTOR', 'SESSION_OWNER'],
+        default='SOURCE_BENEFACTOR',
+        help=(
+            'Who may join the task\'s Grid session. SOURCE_BENEFACTOR (default) lets '
+            'anyone with EDIT access on the folder collaborate in one shared session; '
+            'SESSION_OWNER restricts it to whoever opened the session and their team.'
+        )
+    )
+
+    parser.add_argument(
         '--output-format',
         choices=['json', 'github'],
         default='json',
@@ -561,7 +597,8 @@ Notes:
             instructions=args.instructions,
             bind_schema=args.bind_schema,
             replace=args.replace,
-            assignee=args.assignee
+            assignee=args.assignee,
+            authorization_mode=args.authorization_mode
         )
 
         if args.output_format == 'github':

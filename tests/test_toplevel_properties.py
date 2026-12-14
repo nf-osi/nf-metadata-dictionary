@@ -3,8 +3,10 @@
 Synapse requires top-level `properties`, and consumers such as 
 file-view column generation and the curator grid both depend on finding them at the top level.
 
-Only `required` and the other requirement-bearing keywords are exempted; see
-`GUARDED_KEYWORDS` in `utils/gen-json-schema-class.py`.
+Top-level `required` is part of that contract: the curator grid marks a column
+`*` from top-level `required` and nothing else. Only the applicators and the
+other object-level keywords are exempted; see `GUARDED_KEYWORDS` in
+`utils/gen-json-schema-class.py`.
 """
 
 import copy
@@ -110,8 +112,17 @@ def test_top_level_properties_present_when_schema_has_fields(schema_file):
     )
 
 
-def test_generator_keeps_properties_at_top_level(tmp_path):
-    """`exempt_folders` guards requirements, not field declarations."""
+def missing_required(validator, instance):
+    """Names `instance` is faulted for not having, per `required` errors."""
+    return {
+        error.message.split("'")[1]
+        for error in validator.iter_errors(instance)
+        if error.validator == "required"
+    }
+
+
+def test_generator_keeps_properties_and_required_at_top_level(tmp_path):
+    """`exempt_folders` guards the applicators, not declarations or `required`."""
     schema_yaml = tmp_path / "schema.yaml"
     schema_yaml.write_text(
         "classes:\n"
@@ -122,8 +133,19 @@ def test_generator_keeps_properties_at_top_level(tmp_path):
     )
     raw_schema = {
         "type": "object",
-        "properties": {"fileFormat": {"type": "string"}},
+        "properties": {
+            "fileFormat": {"type": "string"},
+            "resourceType": {"type": "string"},
+            "assay": {"type": "string"},
+        },
         "required": ["fileFormat"],
+        "allOf": [{
+            "if": {
+                "properties": {"resourceType": {"const": "experimentalData"}},
+                "required": ["resourceType"],
+            },
+            "then": {"required": ["assay"]},
+        }],
     }
 
     schema = GENERATOR.process_schema(
@@ -131,17 +153,30 @@ def test_generator_keeps_properties_at_top_level(tmp_path):
     )
 
     assert "fileFormat" in schema.get("properties", {})
-    # ...while the requirement stays behind the guard, so folders stay valid.
-    assert "required" not in schema
-    assert schema["allOf"][0]["then"]["required"] == ["fileFormat"]
+
+    # `required` stays at the top level: it is the only thing the curator grid
+    # reads to mark a column `*`, and it only looks for it there.
+    assert schema["required"] == ["fileFormat"]
+
+    # The conditional rules stay behind the folder guard.
+    assert "concreteType" in schema["allOf"][0]["if"]["properties"]
+    assert schema["allOf"][0]["then"]["allOf"][0]["then"]["required"] == ["assay"]
 
     validator = jsonschema.Draft7Validator(schema)
-    assert not list(validator.iter_errors({
-        "concreteType": GENERATOR.FOLDER_CONCRETE_TYPE
-    }))
-    assert any(
-        error.validator == "required"
-        for error in validator.iter_errors({
-            "concreteType": GENERATOR.FILE_ENTITY_CONCRETE_TYPE
-        })
-    )
+
+    # A folder is still exempt from every conditional rule, even when it carries
+    # the value that would trigger one...
+    folder_misses = missing_required(validator, {
+        "concreteType": GENERATOR.FOLDER_CONCRETE_TYPE,
+        "resourceType": "experimentalData",
+    })
+    assert "assay" not in folder_misses
+
+    # ...but no longer from the unconditional `required`. This is the cost of
+    # surfacing `*` in the grid: folders reached by a binding report invalid
+    # against the fields a file-based template always demands.
+    assert folder_misses == {"fileFormat"}
+
+    assert "fileFormat" in missing_required(validator, {
+        "concreteType": GENERATOR.FILE_ENTITY_CONCRETE_TYPE
+    })
