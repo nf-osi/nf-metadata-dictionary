@@ -25,8 +25,19 @@ def _file_template_schema(tmp_path):
     )
     raw_schema = {
         "type": "object",
-        "properties": {"fileFormat": {"type": "string"}},
+        "properties": {
+            "fileFormat": {"type": "string"},
+            "resourceType": {"type": "string"},
+            "assay": {"type": "string"},
+        },
         "required": ["fileFormat"],
+        "allOf": [{
+            "if": {
+                "properties": {"resourceType": {"const": "experimentalData"}},
+                "required": ["resourceType"],
+            },
+            "then": {"required": ["assay"]},
+        }],
     }
 
     return GENERATOR.process_schema(
@@ -34,12 +45,31 @@ def _file_template_schema(tmp_path):
     )
 
 
-def test_folders_are_not_required_to_carry_file_metadata(tmp_path):
+def _missing(validator, instance):
+    return {
+        error.message.split("'")[1]
+        for error in validator.iter_errors(instance)
+        if error.validator == "required"
+    }
+
+
+def test_folders_are_exempt_from_conditional_requirements(tmp_path):
+    """The exemption covers the `rules:`-generated conditionals, not `required`.
+
+    Top-level `required` is no longer guarded -- it is the only signal the
+    curator grid reads to mark a column `*`. So a folder is still excused from
+    every conditional rule, even when it carries the triggering value, but it
+    does report invalid against the fields a file-based template always demands.
+    """
     validator = jsonschema.Draft7Validator(_file_template_schema(tmp_path))
 
-    assert not list(validator.iter_errors({
-        "concreteType": GENERATOR.FOLDER_CONCRETE_TYPE
-    }))
+    missing = _missing(validator, {
+        "concreteType": GENERATOR.FOLDER_CONCRETE_TYPE,
+        "resourceType": "experimentalData",
+    })
+
+    assert "assay" not in missing
+    assert missing == {"fileFormat"}
 
 
 def test_files_still_carry_file_metadata(tmp_path):

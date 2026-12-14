@@ -41,18 +41,29 @@ def is_file_based_template(schema_yaml_path, cls_name):
 
 
 # Keywords that can *demand* something of an entity, and so must not apply to a
-# folder: `required` directly, the applicators because they carry the conditional
-# `required` blocks generated from `requiresDependency`, and the rest because they
-# constrain the object as a whole.
+# folder: the applicators because they carry the conditional `required` blocks
+# generated from `rules:`, and the rest because they constrain the object as a
+# whole.
+#
+# `required` is deliberately NOT guarded. It is the only signal the Synapse
+# Curator grid reads to mark a column with `*`, and it only reads it at the top
+# level, so guarding it left every NF template with no required-field indicator
+# at all. See tests/test_toplevel_properties.py for the top-level contract.
+#
+# The cost is that a folder reached by the binding is now asked for the
+# unconditionally required fields and reports invalid. That is confined to the
+# small `required` list a file-based template carries (`fileFormat`,
+# `resourceType`); every field relaxed under #825 stays inside the guarded
+# applicators below and still does not apply to folders.
 GUARDED_KEYWORDS = {
-    "required", "allOf", "anyOf", "oneOf", "not",
+    "allOf", "anyOf", "oneOf", "not",
     "patternProperties", "additionalProperties", "minProperties", "maxProperties",
     "dependencies", "propertyNames",
 }
 
 
 def exempt_folders(schema):
-    """Exempt Synapse folders from a file-based template's *requirements*.
+    """Exempt Synapse folders from a file-based template's *conditional* requirements.
 
     A schema bound to a folder is also evaluated against that folder's children,
     including child folders.  A folder does not hold file metadata such as
@@ -60,6 +71,13 @@ def exempt_folders(schema):
     other entity the binding reaches still has to comply -- a ``Link`` standing in
     for a file is curated like the file it points at, so exempting it would leave
     a hole in the validation.
+
+    Top-level ``required`` is no longer part of that exemption.  The Curator grid
+    marks a column ``*`` from top-level ``required`` and nothing else, so guarding
+    it meant no template ever showed a required-field indicator.  Folders reached
+    by a binding therefore report invalid against the handful of unconditionally
+    required fields; the ``resourceType``-gated fields relaxed under #825 remain
+    inside the guarded applicators and still never apply to a folder.
 
     The condition is stated as "not a folder" rather than "is a FileEntity" so an
     entity that declares no ``concreteType`` -- a manifest row under test, an
