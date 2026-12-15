@@ -327,7 +327,7 @@ What we *do* delegate to the client (as of `synapseclient>=4.12.0`):
 - `project_id_from_entity_id()` for folder→project traversal (replaced a hand-rolled loop)
 - `Folder.bind_schema()` for schema binding — it's a PUT, so rebinding just overwrites; no manual unbind step needed
 - `EntityView`'s own default columns (`include_default_columns=True`) + `reorder_column()`, instead of manually constructing `id`/`name` columns (which collided with the defaults and risked corrupting `id`'s special meaning)
-- `CurationTask.store()`'s built-in non-destructive upsert (merges by `project_id` + `data_type` automatically). The one field we hold back is the Grid authorization mode: any value sent overwrites the stored one and resets the task's active Grid session, so the scripts send it only for a new task (default `SOURCE_BENEFACTOR`) or when `--authorization-mode` is given
+- `CurationTask.store()`'s built-in non-destructive upsert (merges by `project_id` + `data_type` automatically). The exception is the Grid authorization mode. Changing it resets the task's active Grid session, so for an existing task the scripts send its current mode back unless `--authorization-mode` is given, and a new task gets `SOURCE_BENEFACTOR`
 - `assignee_principal_id` on `CurationTask`, passed straight through
 
 We deliberately do **not** call `synapseclient.extensions.curator.create_file_based_metadata_task()` /

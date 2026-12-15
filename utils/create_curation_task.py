@@ -305,10 +305,11 @@ def resolve_authorization_mode(requested, project_id: str, data_type: str):
     """
     Pick the mode to send when storing the task for project_id + data_type.
 
-    CurationTask.store() updates an existing task with that key, and any mode we send
-    overwrites the stored one and resets the task's active Grid session. So a new task
-    gets requested or SOURCE_BENEFACTOR, while an existing task keeps its mode (None is
-    sent) unless one was requested explicitly.
+    CurationTask.store() updates an existing task with that key, and changing the stored
+    mode resets the task's active Grid session. So a new task gets requested or
+    SOURCE_BENEFACTOR, while an existing task is sent its own current mode unless one was
+    requested explicitly. Sending None instead would rely on store() merging the stored
+    mode back in, which it skips when the existing task has a different properties type.
     """
     from synapseclient.models.curation import AuthorizationMode, CurationTask
 
@@ -318,10 +319,13 @@ def resolve_authorization_mode(requested, project_id: str, data_type: str):
     )
     if existing is None:
         return requested or AuthorizationMode.SOURCE_BENEFACTOR
-    if requested is None:
-        print(f"  Existing task {existing.task_id} found; keeping its authorization mode")
-        return None
     current = existing.task_properties.suggested_authorization_mode
+    if requested is None:
+        print(
+            f"  Existing task {existing.task_id} found; keeping its authorization mode "
+            f"({current.value if current else 'unset'})"
+        )
+        return current
     if current != requested:
         print(
             f"  ⚠ Existing task {existing.task_id}: changing authorization mode "

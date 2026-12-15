@@ -162,6 +162,8 @@ def create_recordset_task(
         Dictionary with recordset_id, task_id, data_grid_id, schema_uri, and project_id
     """
     from synapseclient import Synapse
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from create_curation_task import (
         authorization_mode_value,
         parse_authorization_mode,
