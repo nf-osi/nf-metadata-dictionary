@@ -430,7 +430,7 @@ def create_curation_task(
     if json_schema is None:
         print("  Fetching schema from URI...")
         import requests
-        response = requests.get(template)
+        response = requests.get(template, timeout=30)
         if response.status_code == 200:
             json_schema = response.json()
         else:

@@ -136,7 +136,7 @@ def fetch_synapse_data(synapse_id: str) -> List[Dict[str, Any]]:
                 # Try to convert to dict
                 try:
                     row_dict = dict(row)
-                except:
+                except Exception:
                     print(f"Warning: Could not convert row to dict: {row}")
                     continue
             
