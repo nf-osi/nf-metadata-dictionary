@@ -101,6 +101,15 @@ on:
         required: false
         type: string
         default: ''
+      authorization_mode:
+        description: 'Who may join the Grid session. "default" gives a new task SOURCE_BENEFACTOR (anyone with EDIT on the folder shares one session) and leaves an existing task unchanged. Changing the mode of an existing task resets its active session.'
+        required: false
+        type: choice
+        default: default
+        options:
+          - default
+          - SOURCE_BENEFACTOR
+          - SESSION_OWNER
       create_issue:
         description: 'Create mirror GitHub issue with task info'
         required: false
@@ -148,6 +157,7 @@ jobs:
             --bind-schema \
             ${{ inputs.replace && '--replace' || '' }} \
             ${{ inputs.assignee != '' && format('--assignee "{0}"', inputs.assignee) || '' }} \
+            ${{ inputs.authorization_mode != 'default' && format('--authorization-mode {0}', inputs.authorization_mode) || '' }} \
             --output-format github
 
       - name: Display task summary
@@ -161,6 +171,7 @@ jobs:
           echo "- **Template:** ${{ inputs.template }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Schema URI:** ${{ steps.create_task.outputs.schema_uri }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Assignee (Synapse principal ID):** ${{ steps.create_task.outputs.assignee_principal_id != '' && steps.create_task.outputs.assignee_principal_id || 'Not assigned' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Grid authorization mode:** ${{ steps.create_task.outputs.authorization_mode != '' && steps.create_task.outputs.authorization_mode || 'Not set (Synapse default: SESSION_OWNER)' }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Resources Created" >> $GITHUB_STEP_SUMMARY
           echo "- **Project:** [${{ steps.create_task.outputs.project_id }}](https://www.synapse.org/#!Synapse:${{ steps.create_task.outputs.project_id }})" >> $GITHUB_STEP_SUMMARY
@@ -187,6 +198,7 @@ jobs:
           - **Template:** ${{ inputs.template }}
           - **Schema URI:** ${{ steps.create_task.outputs.schema_uri }}
           - **Assignee (Synapse principal ID):** ${{ steps.create_task.outputs.assignee_principal_id != '' && steps.create_task.outputs.assignee_principal_id || 'Not assigned' }}
+          - **Grid authorization mode:** ${{ steps.create_task.outputs.authorization_mode != '' && steps.create_task.outputs.authorization_mode || 'Not set (Synapse default: SESSION_OWNER)' }}
 
           ### Resources Created
           - **Project:** [${{ steps.create_task.outputs.project_id }}](https://www.synapse.org/#!Synapse:${{ steps.create_task.outputs.project_id }})

@@ -296,16 +296,16 @@ It checks:
 Synapse curation tasks support structured metadata collection with registered JSON schemas. Two task types are supported.
 
 > [!IMPORTANT]
-> Requires `synapseclient>=4.12.0` (both scripts rely on `synapseclient.extensions.curator`).
+> Requires `synapseclient>=4.14.0` (both scripts rely on `synapseclient.extensions.curator` and `AuthorizationMode`).
 > `create_recordset_task.py` additionally requires `pandas`, which `synapseclient` does not
 > pull in: `create_record_based_metadata_task()` imports it, so a bare `synapseclient` install
 > fails with `ModuleNotFoundError: No module named 'pandas'`.
 > ```bash
 > # file-based tasks (create_curation_task.py)
-> pip install 'synapseclient>=4.12.0'
+> pip install 'synapseclient>=4.14.0'
 >
 > # record-based tasks (create_recordset_task.py)
-> pip install 'synapseclient>=4.12.0' pandas
+> pip install 'synapseclient>=4.14.0' pandas
 > ```
 
 #### Wrapper vs. synapseclient
@@ -327,7 +327,7 @@ What we *do* delegate to the client (as of `synapseclient>=4.12.0`):
 - `project_id_from_entity_id()` for folder→project traversal (replaced a hand-rolled loop)
 - `Folder.bind_schema()` for schema binding — it's a PUT, so rebinding just overwrites; no manual unbind step needed
 - `EntityView`'s own default columns (`include_default_columns=True`) + `reorder_column()`, instead of manually constructing `id`/`name` columns (which collided with the defaults and risked corrupting `id`'s special meaning)
-- `CurationTask.store()`'s built-in non-destructive upsert (merges by `project_id` + `data_type` automatically)
+- `CurationTask.store()`'s built-in non-destructive upsert (merges by `project_id` + `data_type` automatically). The one field we hold back is the Grid authorization mode: any value sent overwrites the stored one and resets the task's active Grid session, so the scripts send it only for a new task (default `SOURCE_BENEFACTOR`) or when `--authorization-mode` is given
 - `assignee_principal_id` on `CurationTask`, passed straight through
 
 We deliberately do **not** call `synapseclient.extensions.curator.create_file_based_metadata_task()` /
