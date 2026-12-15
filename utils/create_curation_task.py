@@ -6,14 +6,20 @@ This script automatically:
 - Binds JSON schema to the upload folder (optional, default: True)
 - Creates EntityView (file view) for the upload folder
 - Creates CurationTask with specified datatype and instructions
+- Opens a new task's Grid session to anyone with EDIT access on the folder
+  (SOURCE_BENEFACTOR), so contributors share one session instead of each
+  working in a private copy; override with --authorization-mode. A rerun
+  that updates an existing task keeps its mode unless one is given.
 
 The task display name is enforced as "{folder name} ({folder ID})" per our
 team's task naming convention.
 The project ID is derived from the folder.
 
 Requirements:
-  synapseclient>=4.12.0 (needs synapseclient.extensions.curator.utils.project_id_from_entity_id,
-  not available in earlier releases)
+  synapseclient>=4.14.0 (4.12.0 for
+  synapseclient.extensions.curator.utils.project_id_from_entity_id; 4.14.0 for
+  synapseclient.models.curation.AuthorizationMode and the
+  suggested_authorization_mode task property)
 """
 
 import argparse
@@ -274,6 +280,67 @@ def bind_schema_to_folder(folder_id: str, schema_uri: str, syn) -> bool:
         return False
 
 
+def parse_authorization_mode(value: str | None):
+    """Return the AuthorizationMode for value (None stays None), failing before any Synapse work."""
+    try:
+        from synapseclient.models.curation import AuthorizationMode
+    except ImportError as e:
+        raise ImportError(
+            "AuthorizationMode is not available. "
+            "Please upgrade synapseclient to 4.14.0 or later:\n"
+            "  pip install 'synapseclient>=4.14.0'"
+        ) from e
+    if value is None:
+        return None
+    try:
+        return AuthorizationMode(value)
+    except ValueError:
+        raise ValueError(
+            f"Unknown authorization_mode {value!r}. Expected one of: "
+            f"{', '.join(mode.value for mode in AuthorizationMode)}"
+        ) from None
+
+
+def resolve_authorization_mode(requested, project_id: str, data_type: str):
+    """
+    Pick the mode to send when storing the task for project_id + data_type.
+
+    CurationTask.store() updates an existing task with that key, and changing the stored
+    mode resets the task's active Grid session. So a new task gets requested or
+    SOURCE_BENEFACTOR, while an existing task is sent its own current mode unless one was
+    requested explicitly. Sending None instead would rely on store() merging the stored
+    mode back in, which it skips when the existing task has a different properties type.
+    """
+    from synapseclient.models.curation import AuthorizationMode, CurationTask
+
+    existing = next(
+        (t for t in CurationTask.list(project_id=project_id) if t.data_type == data_type),
+        None,
+    )
+    if existing is None:
+        return requested or AuthorizationMode.SOURCE_BENEFACTOR
+    current = existing.task_properties.suggested_authorization_mode
+    if requested is None:
+        print(
+            f"  Existing task {existing.task_id} found; keeping its authorization mode "
+            f"({current.value if current else 'unset'})"
+        )
+        return current
+    if current != requested:
+        print(
+            f"  ⚠ Existing task {existing.task_id}: changing authorization mode "
+            f"{current.value if current else 'unset'} -> {requested.value} resets its "
+            f"active Grid session; anyone mid-curation must open a new one"
+        )
+    return requested
+
+
+def authorization_mode_value(task) -> str:
+    """The task's stored authorization mode as a string, or '' if unset."""
+    mode = task.task_properties.suggested_authorization_mode
+    return mode.value if mode else ""
+
+
 def create_curation_task(
     upload_folder_id: str,
     template: str,
@@ -281,6 +348,7 @@ def create_curation_task(
     bind_schema: bool = True,
     replace: bool = False,
     assignee: str = None,
+    authorization_mode: str = None,
     auth_token: str = None
 ) -> dict:
     """
@@ -301,6 +369,13 @@ def create_curation_task(
                   task to (optional). If provided, the assignee's existing permissions
                   on the upload folder are checked and a warning is printed if they're
                   insufficient — this script never modifies folder sharing settings.
+        authorization_mode: Who may join the task's Grid session.
+                  'SOURCE_BENEFACTOR' lets anyone with EDIT access on the
+                  folder's benefactors join the same session, so contributors
+                  collaborate on one grid instead of each opening a private copy.
+                  'SESSION_OWNER' restricts it to whoever opened the session and
+                  their team. None (default) means SOURCE_BENEFACTOR for a new task
+                  and leaves an existing task's mode unchanged.
         auth_token: Synapse authentication token (if None, reads from env)
 
     Returns:
@@ -313,6 +388,8 @@ def create_curation_task(
         CurationTask,
         FileBasedMetadataTaskProperties
     )
+
+    requested_authorization_mode = parse_authorization_mode(authorization_mode)
 
     # Get auth token
     if auth_token is None:
@@ -416,6 +493,9 @@ def create_curation_task(
     print(f"  Data type: {data_type}")
     if assignee_principal_id:
         print(f"  Assignee: {assignee_principal_id}")
+    authorization_mode_to_send = resolve_authorization_mode(
+        requested_authorization_mode, project_id, data_type
+    )
 
     task = CurationTask(
         project_id=project_id,
@@ -424,7 +504,8 @@ def create_curation_task(
         assignee_principal_id=assignee_principal_id,
         task_properties=FileBasedMetadataTaskProperties(
             upload_folder_id=upload_folder_id,
-            file_view_id=file_view.id
+            file_view_id=file_view.id,
+            suggested_authorization_mode=authorization_mode_to_send
         )
     )
 
@@ -433,6 +514,7 @@ def create_curation_task(
 
     print(f"\n✓ Curation task created successfully!")
     print(f"  Task ID: {task.task_id}")
+    print(f"  Authorization mode: {authorization_mode_value(task) or 'unset'}")
 
     return {
         "task_id": task.task_id,
@@ -440,7 +522,8 @@ def create_curation_task(
         "data_type": data_type,
         "schema_uri": schema_uri,
         "project_id": project_id,
-        "assignee_principal_id": assignee_principal_id
+        "assignee_principal_id": assignee_principal_id,
+        "authorization_mode": authorization_mode_value(task)
     }
 
 
@@ -546,6 +629,19 @@ Notes:
     )
 
     parser.add_argument(
+        '--authorization-mode',
+        choices=['SOURCE_BENEFACTOR', 'SESSION_OWNER'],
+        default=None,
+        help=(
+            'Who may join the task\'s Grid session. SOURCE_BENEFACTOR lets anyone with '
+            'EDIT access on the folder collaborate in one shared session; SESSION_OWNER '
+            'restricts it to whoever opened the session and their team. If omitted, a '
+            'new task gets SOURCE_BENEFACTOR and an existing task keeps its mode. '
+            'Changing the mode of an existing task resets its active Grid session.'
+        )
+    )
+
+    parser.add_argument(
         '--output-format',
         choices=['json', 'github'],
         default='json',
@@ -561,7 +657,8 @@ Notes:
             instructions=args.instructions,
             bind_schema=args.bind_schema,
             replace=args.replace,
-            assignee=args.assignee
+            assignee=args.assignee,
+            authorization_mode=args.authorization_mode
         )
 
         if args.output_format == 'github':
@@ -574,6 +671,7 @@ Notes:
                     f.write(f"data_type={result['data_type']}\n")
                     f.write(f"schema_uri={result['schema_uri']}\n")
                     f.write(f"assignee_principal_id={result['assignee_principal_id'] or ''}\n")
+                    f.write(f"authorization_mode={result['authorization_mode']}\n")
             else:
                 print("\nGitHub Actions outputs:")
                 print(f"task_id={result['task_id']}")
@@ -581,6 +679,7 @@ Notes:
                 print(f"data_type={result['data_type']}")
                 print(f"schema_uri={result['schema_uri']}")
                 print(f"assignee_principal_id={result['assignee_principal_id'] or ''}")
+                print(f"authorization_mode={result['authorization_mode']}")
         else:
             # JSON output for testing
             print("\nResult:")

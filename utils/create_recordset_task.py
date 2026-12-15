@@ -6,10 +6,15 @@ This script automatically:
 - Creates a RecordSet with schema binding (optional)
 - Creates a CurationTask for record-based metadata
 - Creates a DataGrid interface for the RecordSet
+- Opens a new task's Grid session to anyone with EDIT access on the RecordSet
+  (SOURCE_BENEFACTOR), so contributors share one session instead of each
+  working in a private copy; override with --authorization-mode. A rerun
+  that updates an existing task keeps its mode unless one is given.
 
 Requirements:
-  synapseclient>=4.12.0 (the synapseclient.extensions.curator module is not available
-  in earlier releases)
+  synapseclient>=4.14.0 (4.12.0 for the synapseclient.extensions.curator module;
+  4.14.0 for synapseclient.models.curation.AuthorizationMode and the
+  create_record_based_metadata_task authorization_mode argument)
   pandas (required by synapseclient's create_record_based_metadata_task, but not
   installed as a synapseclient dependency)
 """
@@ -124,6 +129,7 @@ def create_recordset_task(
     instructions: str = "Please add metadata records",
     bind_schema: bool = True,
     assignee: str = None,
+    authorization_mode: str = None,
     auth_token: str = None
 ) -> dict:
     """
@@ -143,12 +149,28 @@ def create_recordset_task(
         bind_schema: Whether to bind JSON schema to RecordSet (default: True)
         assignee: Username, team name, or numeric principal ID to assign the task
                   to (optional)
+        authorization_mode: Who may join the task's Grid session.
+                  'SOURCE_BENEFACTOR' lets anyone with EDIT access on the
+                  RecordSet's benefactor join the same session, so contributors
+                  collaborate on one grid instead of each opening a private copy.
+                  'SESSION_OWNER' restricts it to whoever opened the session and
+                  their team. None (default) means SOURCE_BENEFACTOR for a new task
+                  and leaves an existing task's mode unchanged.
         auth_token: Synapse authentication token (if None, reads from env)
 
     Returns:
         Dictionary with recordset_id, task_id, data_grid_id, schema_uri, and project_id
     """
     from synapseclient import Synapse
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from create_curation_task import (
+        authorization_mode_value,
+        parse_authorization_mode,
+        resolve_authorization_mode,
+    )
+
+    requested_authorization_mode = parse_authorization_mode(authorization_mode)
 
     # Get auth token
     if auth_token is None:
@@ -212,6 +234,9 @@ def create_recordset_task(
     print(f"  Upsert Keys: {upsert_keys if upsert_keys else 'Not specified'}")
     print(f"  Bind Schema: {bind_schema}")
     print(f"  Assignee: {assignee_principal_id or 'Not specified'}")
+    authorization_mode_to_send = resolve_authorization_mode(
+        requested_authorization_mode, project_id, curation_task_name
+    )
 
     # Import the helper function from synapseclient
     try:
@@ -226,8 +251,8 @@ def create_recordset_task(
             ) from e
         raise ImportError(
             "The create_record_based_metadata_task function is not available. "
-            "Please upgrade synapseclient to 4.12.0 or later:\n"
-            "  pip install 'synapseclient>=4.12.0'"
+            "Please upgrade synapseclient to 4.14.0 or later:\n"
+            "  pip install 'synapseclient>=4.14.0'"
         ) from e
 
     # Create the record-based metadata task
@@ -241,7 +266,8 @@ def create_recordset_task(
         'curation_task_name': curation_task_name,
         'instructions': instructions,
         'schema_uri': schema_uri,
-        'bind_schema_to_record_set': bind_schema
+        'bind_schema_to_record_set': bind_schema,
+        'authorization_mode': authorization_mode_to_send
     }
 
     # Only include upsert_keys if provided
@@ -257,6 +283,7 @@ def create_recordset_task(
     print(f"  RecordSet ID: {record_set.id}")
     print(f"  Task ID: {curation_task.task_id}")
     print(f"  DataGrid Session ID: {data_grid.session_id}")
+    print(f"  Authorization mode: {authorization_mode_value(curation_task) or 'unset'}")
 
     return {
         "recordset_id": record_set.id,
@@ -266,7 +293,8 @@ def create_recordset_task(
         "project_id": project_id,
         "folder_id": folder_id,
         "record_set_name": record_set_name,
-        "assignee_principal_id": assignee_principal_id
+        "assignee_principal_id": assignee_principal_id,
+        "authorization_mode": authorization_mode_value(curation_task)
     }
 
 
@@ -374,6 +402,20 @@ Notes:
     )
 
     parser.add_argument(
+        '--authorization-mode',
+        choices=['SOURCE_BENEFACTOR', 'SESSION_OWNER'],
+        default=None,
+        help=(
+            'Who may join the task\'s Grid session. SOURCE_BENEFACTOR lets anyone with '
+            'EDIT access on the RecordSet collaborate in one shared session; '
+            'SESSION_OWNER restricts it to whoever opened the session and their team. '
+            'If omitted, a new task gets SOURCE_BENEFACTOR and an existing task keeps '
+            'its mode. Changing the mode of an existing task resets its active Grid '
+            'session.'
+        )
+    )
+
+    parser.add_argument(
         '--bind-schema',
         action='store_true',
         default=True,
@@ -406,7 +448,8 @@ Notes:
             upsert_keys=args.upsert_keys,
             instructions=args.instructions,
             bind_schema=args.bind_schema,
-            assignee=args.assignee
+            assignee=args.assignee,
+            authorization_mode=args.authorization_mode
         )
 
         if args.output_format == 'github':
@@ -422,6 +465,7 @@ Notes:
                     f.write(f"folder_id={result['folder_id']}\n")
                     f.write(f"record_set_name={result['record_set_name']}\n")
                     f.write(f"assignee_principal_id={result['assignee_principal_id']}\n")
+                    f.write(f"authorization_mode={result['authorization_mode']}\n")
             else:
                 print("\nGitHub Actions outputs:")
                 for key, value in result.items():
