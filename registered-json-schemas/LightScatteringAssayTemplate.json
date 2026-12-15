@@ -150,7 +150,8 @@
       "title": "dataType"
     },
     "fileFormat": {
-      "description": "Tabular data formats including spreadsheets and delimited files",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
+      "type": "string",
       "enum": [
         "RCC",
         "csv",
@@ -158,10 +159,16 @@
         "numbers",
         "parquet",
         "tsv",
-        "txt"
+        "txt",
+        "ai",
+        "doc",
+        "html",
+        "hyperlink",
+        "md",
+        "pdf",
+        "powerpoint"
       ],
-      "title": "fileFormat",
-      "type": "string"
+      "title": "fileFormat"
     },
     "materialType": {
       "description": "Type of material in the characterization",

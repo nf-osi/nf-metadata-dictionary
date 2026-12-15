@@ -12137,7 +12137,9 @@ classes:
       platform:
         range: OtherPlatformEnum
       fileFormat:
-        range: TabularFileFormatEnum
+        any_of:
+          - range: TabularFileFormatEnum
+          - range: DocumentFileFormatEnum
     rules:
       - description: If concentrationNaCl is provided, concentrationNaClUnit must be provided
         preconditions:
