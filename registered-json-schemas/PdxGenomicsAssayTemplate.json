@@ -1,241 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-pdxgenomicsassaytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "experimentalTimepoint": {}
-        },
-        "required": [
-          "experimentalTimepoint"
-        ]
-      },
-      "then": {
-        "properties": {
-          "timepointUnit": {}
-        },
-        "required": [
-          "timepointUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "transplantationType": {}
-        },
-        "required": [
-          "transplantationType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "transplantationRecipientSpecies": {}
-        },
-        "required": [
-          "transplantationRecipientSpecies"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "transplantationType": {}
-        },
-        "required": [
-          "transplantationType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "transplantationRecipientTissue": {}
-        },
-        "required": [
-          "transplantationRecipientTissue"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "specimenType": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "mucus"
-                },
-                {
-                  "const": "saliva"
-                },
-                {
-                  "const": "stool"
-                },
-                {
-                  "const": "sweat"
-                },
-                {
-                  "const": "urine"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "specimenType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "organ": {}
-        },
-        "required": [
-          "organ"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "libraryPreparationMethod": {},
-          "libraryStrand": {}
-        },
-        "required": [
-          "libraryStrand",
-          "libraryPreparationMethod"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "platform": {},
-          "specimenID": {},
-          "specimenPreparationMethod": {}
-        },
-        "required": [
-          "specimenID",
-          "platform",
-          "specimenPreparationMethod"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "Raw genomics data from patient-derived xenograft (PDX) experiment, with additional PDX-relevant metadata.",
   "properties": {
     "transplantationType": {
@@ -428,6 +193,7 @@
           "HAP1 NF1 (-) 3",
           "HAP1 NF1 (-) 4",
           "HBE135-E6E7",
+          "HBE4-E6/E7",
           "HCT 116",
           "HCT 15",
           "HEK293",
@@ -466,9 +232,31 @@
           "HTh74 clone 7",
           "HeLa SilenciX NF1",
           "HuP-T4",
-          "JH-2-002",
-          "JH-2-009",
-          "JH-2-031",
+          "JH-2-002 (MPNST)",
+          "JH-2-002 (PN)",
+          "JH-2-003",
+          "JH-2-004",
+          "JH-2-006",
+          "JH-2-009 (MPNST)",
+          "JH-2-009 (PN)",
+          "JH-2-009-d",
+          "JH-2-010",
+          "JH-2-013",
+          "JH-2-014",
+          "JH-2-015",
+          "JH-2-016",
+          "JH-2-017",
+          "JH-2-019",
+          "JH-2-021",
+          "JH-2-023",
+          "JH-2-025",
+          "JH-2-026",
+          "JH-2-029",
+          "JH-2-031 (MPNST)",
+          "JH-2-031 (PN)",
+          "JH-2-032",
+          "JH-2-155-b",
+          "JH-2-379-b",
           "KCL024",
           "KCL025",
           "KOMP ES cell line Nf1<tm1a(KOMP)Wtsi>",
@@ -482,6 +270,7 @@
           "LoVo",
           "Lu-65",
           "Lu-99",
+          "MCF-7",
           "MCF10A_NF1_1",
           "MCF10A_NF1_7A1",
           "MCF10A_NF1_7B2",
@@ -497,6 +286,7 @@
           "MPNST-90",
           "MPNST-91",
           "MPNST-92",
+          "MS03",
           "MUG-Mel1",
           "MUG-Mel1 clone C8",
           "MUG-Mel1 clone D5",
@@ -810,6 +600,13 @@
           "UCD65",
           "UHG-NP",
           "WT ES",
+          "WU-225",
+          "WU-356",
+          "WU-368",
+          "WU-386",
+          "WU-436",
+          "WU-487",
+          "WU-561",
           "WW165",
           "WZJ",
           "XF",
@@ -895,6 +692,7 @@
           "cNF97.2b",
           "cNF98.4c",
           "cNF98.4d",
+          "hSC2\u03bb-shNF2",
           "hTERT NF1 ipNF00.6",
           "hTERT NF1 ipNF03.3",
           "hTERT NF1 ipNF04.4",
@@ -932,8 +730,10 @@
           "AC007-hTERT",
           "Ben-Men-1",
           "Fb93.1",
+          "HEK293T",
           "HS02",
           "HS05",
+          "HUVEC",
           "JH-2-002-CL",
           "JH-2-079-CL",
           "JH-2-103-CL",
@@ -944,7 +744,9 @@
           "JHU 2-103-CL",
           "JHU 2-103-PDX",
           "M3 MPNST",
+          "MN1-LF",
           "NF2-/- AC007-hTERT",
+          "Neuro-2a",
           "Nf2-/- Schwann SC (mouse)",
           "SC4 [Mouse schwannoma]",
           "Schwann cell i28cNF NF1 -/- (#14)",
@@ -1054,12 +856,14 @@
           "Nf1flox/-;P0A-Cre-",
           "Nf1flox/-;hGFAP-Cre",
           "Nf1flox/flox; NG2-Cre",
+          "Nf1flox/flox;Cdkn2a;CGD",
           "Nf1flox/flox;Cx3cr1+/gfp",
           "Nf1flox/flox;Islet1-Cre",
           "Nf1flox/flox;Krox20-Cre",
           "Nf1flox/flox;P0A-cre-",
           "Nf1flox/flox;PostnCre(+)",
           "Nf1flox/flox;Rac1flox/+;PostnCre(+)",
+          "Nf1flox/flox;Trp53flox/flox;CGD",
           "Nf1flox/floxRac1flox/flox;PostnCre(+)",
           "Nf1flox/mut",
           "Nf1flox/mut; GFAP-Cre",
@@ -1067,15 +871,17 @@
           "Nf1flox/mut; Ptenflox/wt; GFAP-Cre (FMPC)",
           "Nf1pArg1947mp1",
           "Nf1tm1.1Kest",
-          "Nf1tm1a(KOMP)Wtsi",
           "Nf1tm1c(KOMP)Wtsi",
           "Nf1tm1d(KOMP)Wtsi",
           "Nf1tm2.1Kest",
           "P0-GGFb3",
           "PlpCre;Nf1flox/+",
           "PlpCreERT; Nf1flox/flox; eGFP",
+          "Prss56Cre/+; Rosa26tdTom/+; Nf1fl/fl",
+          "Prss56Cre/+; Rosa26tdTom/+; Nf1flox/\u2212",
           "Prx1-Cre+/- Nf1flox/+",
           "Prx1-Cre+/- Nf1flox/flox",
+          "Ptpn11E76K/+",
           "Spred1+/-",
           "Spred1-/-",
           "dNf1 Drosophila",
@@ -1083,6 +889,7 @@
           "miR-155 +/-;Nf1flox/+",
           "miR-155 +/-;Nf1flox/+;DhhCre",
           "miR-155 -/-;Nf1flox/flox ;DhhCre",
+          "nf1a-/-;nf1b-/- zebrafish",
           "C57BL/6J",
           "GFAP-Cre; Nf1-C383X/Flox",
           "GFAP-Cre; Nf1-G848R/Flox",
@@ -1105,35 +912,10 @@
       "type": "array",
       "title": "modelSystemName"
     },
-    "modelSpecies": {
-      "description": "",
-      "enum": [
-        "Danio rerio",
-        "Drosophila melanogaster",
-        "Gallus gallus",
-        "Homo sapiens",
-        "Mus musculus",
-        "Macaca nemestrina",
-        "Mus musculus (humanized)",
-        "Oryctolagus cuniculus",
-        "Pan troglodytes",
-        "Rattus norvegicus",
-        "Rhesus macaque",
-        "Sus scrofa"
-      ],
-      "title": "species",
-      "type": "string"
-    },
-    "modelSex": {
-      "description": "Sex of the individual animal model used in the experiment. Distinct from donor sex.",
+    "experimentalCondition": {
+      "description": "A free-text description of the experimental condition (e.g. 5 mM doxorubicin).",
       "type": "string",
-      "enum": [
-        "Female",
-        "Male",
-        "Unknown",
-        "Not Applicable"
-      ],
-      "title": "modelSex"
+      "title": "experimentalCondition"
     },
     "modelAge": {
       "description": "Age of the individual animal model at time of experiment. Distinct from donor age. Use with modelAgeUnit.",
@@ -1154,10 +936,36 @@
       "title": "timepointUnit",
       "type": "string"
     },
-    "experimentalCondition": {
-      "description": "A free-text description of the experimental condition (e.g. 5 mM doxorubicin).",
+    "modelSex": {
+      "description": "Sex of the individual animal model used in the experiment. Distinct from donor sex.",
       "type": "string",
-      "title": "experimentalCondition"
+      "enum": [
+        "Female",
+        "Male",
+        "Unknown",
+        "Not Applicable"
+      ],
+      "title": "modelSex"
+    },
+    "modelSpecies": {
+      "description": "",
+      "enum": [
+        "Callithrix jacchus",
+        "Danio rerio",
+        "Drosophila melanogaster",
+        "Gallus gallus",
+        "Homo sapiens",
+        "Mus musculus",
+        "Macaca nemestrina",
+        "Mus musculus (humanized)",
+        "Oryctolagus cuniculus",
+        "Pan troglodytes",
+        "Rattus norvegicus",
+        "Rhesus macaque",
+        "Sus scrofa"
+      ],
+      "title": "species",
+      "type": "string"
     },
     "experimentalTimepoint": {
       "description": "The numeric value indicating the time elapsed from the beginning of the experiment at which the specimen was collected. Use in tandem with timePointUnit",
@@ -1305,6 +1113,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -1712,13 +1521,16 @@
         "Illumina Ribo-Zero Plus",
         "Illumina Tn5 Transposase",
         "Illumina TruSeq DNA Nano",
+        "KAPA EvoPrep Kit",
         "KAPA HyperExome V2 Probes",
+        "KAPA HyperPrep Kit",
         "KAPA HyperPrep Kit PCR-free",
         "KAPA RNA HyperPrep Kit with RiboErase (HMR)",
         "KAPA mRNA HyperPrep Kit",
         "MGIEasy FS PCR-Free DNA Library Prep Set",
         "NEBNext Ultra II DNA Library Prep Kit (E7103) for Illumina",
         "NEBNext mRNA Library Prep Reagent Set for Illumina",
+        "Novogene Strand-Specific mRNA Library",
         "Omni-ATAC",
         "Oxford Nanopore Direct RNA Sequencing Kit",
         "QIAseq FX DNA Library Kit",
@@ -1745,6 +1557,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -1784,6 +1597,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -1798,8 +1612,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -1898,6 +1714,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -1928,6 +1745,7 @@
         "Fresh collected",
         "OCT",
         "RNAlater",
+        "Unknown",
         "Viably frozen",
         "ethanol",
         "formalin-fixed"
@@ -1973,7 +1791,7 @@
       "title": "specimenType"
     },
     "targetDepth": {
-      "description": "The targeted read depth prior to sequencing.",
+      "description": "The targeted read depth prior to sequencing, e.g. 30x.",
       "type": "string",
       "title": "targetDepth"
     },
@@ -1988,6 +1806,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -2001,10 +1820,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -2027,7 +1849,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -2040,10 +1864,314 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "PdxGenomicsAssayTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "transplantationType": {}
+              },
+              "required": [
+                "transplantationType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "transplantationRecipientSpecies": {}
+              },
+              "required": [
+                "transplantationRecipientSpecies"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "transplantationType": {}
+              },
+              "required": [
+                "transplantationType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "transplantationRecipientTissue": {}
+              },
+              "required": [
+                "transplantationRecipientTissue"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "modelAge": {}
+              },
+              "required": [
+                "modelAge"
+              ]
+            },
+            "then": {
+              "properties": {
+                "modelAgeUnit": {}
+              },
+              "required": [
+                "modelAgeUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "experimentalTimepoint": {}
+              },
+              "required": [
+                "experimentalTimepoint"
+              ]
+            },
+            "then": {
+              "properties": {
+                "timepointUnit": {}
+              },
+              "required": [
+                "timepointUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "specimenType": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "mucus"
+                      },
+                      {
+                        "const": "saliva"
+                      },
+                      {
+                        "const": "stool"
+                      },
+                      {
+                        "const": "sweat"
+                      },
+                      {
+                        "const": "urine"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "specimenType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "organ": {}
+              },
+              "required": [
+                "organ"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "libraryPreparationMethod": {},
+                "libraryStrand": {}
+              },
+              "required": [
+                "libraryStrand",
+                "libraryPreparationMethod"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "platform": {},
+                "specimenID": {},
+                "specimenPreparationMethod": {}
+              },
+              "required": [
+                "specimenID",
+                "platform",
+                "specimenPreparationMethod"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "aliquotID": {}
+              },
+              "required": [
+                "aliquotID"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "parentSpecimenID": {}
+              },
+              "required": [
+                "parentSpecimenID"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

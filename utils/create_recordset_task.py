@@ -6,9 +6,17 @@ This script automatically:
 - Creates a RecordSet with schema binding (optional)
 - Creates a CurationTask for record-based metadata
 - Creates a DataGrid interface for the RecordSet
+- Opens a new task's Grid session to anyone with EDIT access on the RecordSet
+  (SOURCE_BENEFACTOR), so contributors share one session instead of each
+  working in a private copy; override with --authorization-mode. A rerun
+  that updates an existing task keeps its mode unless one is given.
 
 Requirements:
-  pip install git+https://github.com/Sage-Bionetworks/synapsePythonClient.git@develop
+  synapseclient>=4.14.0 (4.12.0 for the synapseclient.extensions.curator module;
+  4.14.0 for synapseclient.models.curation.AuthorizationMode and the
+  create_record_based_metadata_task authorization_mode argument)
+  pandas (required by synapseclient's create_record_based_metadata_task, but not
+  installed as a synapseclient dependency)
 """
 
 import argparse
@@ -40,16 +48,24 @@ def load_schema_uri(template_name_or_uri: str, schema_dir: str = "registered-jso
         # -> org.synapse.nf-datalandscape-0.2.0
         return template_name_or_uri.split('/')[-1]
 
-    # Local template name - load from file
+    # Local template name - load from file (case-insensitive: 'datalandscape'
+    # matches 'DataLandscape.json' just like the properly-cased name would)
     repo_root = Path(__file__).parent.parent
     schema_file = repo_root / schema_dir / f"{template_name_or_uri}.json"
 
     if not schema_file.exists():
-        raise FileNotFoundError(
-            f"Schema file not found: {schema_file}\n"
-            f"Available templates in {schema_dir}/:\n" +
-            "\n".join(f"  - {f.stem}" for f in sorted((repo_root / schema_dir).glob("*.json")))
+        match = next(
+            (f for f in (repo_root / schema_dir).glob("*.json")
+             if f.stem.lower() == template_name_or_uri.lower()),
+            None
         )
+        if match is None:
+            raise FileNotFoundError(
+                f"Schema file not found: {schema_file}\n"
+                f"Available templates in {schema_dir}/:\n" +
+                "\n".join(f"  - {f.stem}" for f in sorted((repo_root / schema_dir).glob("*.json")))
+            )
+        schema_file = match
 
     with open(schema_file, 'r') as f:
         schema = json.load(f)
@@ -65,6 +81,44 @@ def load_schema_uri(template_name_or_uri: str, schema_dir: str = "registered-jso
     return schema_id
 
 
+def resolve_principal_id(identifier: str, syn) -> str:
+    """
+    Resolve a username, team name, or numeric ID to a Synapse principal ID.
+
+    Synapse does not support looking up principals by email address, so emails
+    are not accepted.
+
+    Tries a user profile lookup first, then falls back to a team lookup.
+
+    Args:
+        identifier: Username, team name, or numeric user/team ID
+        syn: Authenticated Synapse client
+
+    Returns:
+        The resolved principal ID as a string
+
+    Raises:
+        ValueError: If identifier does not resolve to a user or team
+    """
+    try:
+        profile = syn.getUserProfile(identifier)
+        return str(profile.ownerId)
+    except Exception:
+        pass
+
+    try:
+        team = syn.getTeam(identifier)
+        return str(team.id)
+    except Exception:
+        pass
+
+    raise ValueError(
+        f"Could not resolve '{identifier}' to a Synapse user or team. "
+        "Provide a username, team name, or numeric principal ID "
+        "(Synapse does not support lookup by email address)."
+    )
+
+
 def create_recordset_task(
     folder_id: str,
     record_set_name: str,
@@ -74,6 +128,8 @@ def create_recordset_task(
     upsert_keys: list = None,
     instructions: str = "Please add metadata records",
     bind_schema: bool = True,
+    assignee: str = None,
+    authorization_mode: str = None,
     auth_token: str = None
 ) -> dict:
     """
@@ -91,12 +147,30 @@ def create_recordset_task(
         upsert_keys: List of field names that uniquely identify records (default: ['id'])
         instructions: Instructions for data contributors
         bind_schema: Whether to bind JSON schema to RecordSet (default: True)
+        assignee: Username, team name, or numeric principal ID to assign the task
+                  to (optional)
+        authorization_mode: Who may join the task's Grid session.
+                  'SOURCE_BENEFACTOR' lets anyone with EDIT access on the
+                  RecordSet's benefactor join the same session, so contributors
+                  collaborate on one grid instead of each opening a private copy.
+                  'SESSION_OWNER' restricts it to whoever opened the session and
+                  their team. None (default) means SOURCE_BENEFACTOR for a new task
+                  and leaves an existing task's mode unchanged.
         auth_token: Synapse authentication token (if None, reads from env)
 
     Returns:
         Dictionary with recordset_id, task_id, data_grid_id, schema_uri, and project_id
     """
     from synapseclient import Synapse
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from create_curation_task import (
+        authorization_mode_value,
+        parse_authorization_mode,
+        resolve_authorization_mode,
+    )
+
+    requested_authorization_mode = parse_authorization_mode(authorization_mode)
 
     # Get auth token
     if auth_token is None:
@@ -133,6 +207,13 @@ def create_recordset_task(
 
     print(f"  Project: {project_id}")
 
+    # Resolve assignee, if one was given
+    assignee_principal_id = None
+    if assignee:
+        print(f"\nResolving assignee: {assignee}")
+        assignee_principal_id = resolve_principal_id(assignee, syn)
+        print(f"  Principal ID: {assignee_principal_id}")
+
     # Load schema URI
     print(f"\nLoading schema: {template}")
     schema_uri = load_schema_uri(template)
@@ -152,16 +233,27 @@ def create_recordset_task(
     print(f"  Task Name: {curation_task_name}")
     print(f"  Upsert Keys: {upsert_keys if upsert_keys else 'Not specified'}")
     print(f"  Bind Schema: {bind_schema}")
+    print(f"  Assignee: {assignee_principal_id or 'Not specified'}")
+    authorization_mode_to_send = resolve_authorization_mode(
+        requested_authorization_mode, project_id, curation_task_name
+    )
 
     # Import the helper function from synapseclient
     try:
         from synapseclient.extensions.curator import create_record_based_metadata_task
-    except ImportError:
+    except ImportError as e:
+        # create_record_based_metadata_task imports pandas, which synapseclient does not
+        # install itself, so a missing pandas looks identical to a stale synapseclient here.
+        if getattr(e, "name", None) == "pandas":
+            raise ImportError(
+                "Record-based tasks require pandas, which synapseclient does not install:\n"
+                "  pip install pandas"
+            ) from e
         raise ImportError(
             "The create_record_based_metadata_task function is not available. "
-            "Please ensure you have the latest develop branch of synapsePythonClient:\n"
-            "  pip install git+https://github.com/Sage-Bionetworks/synapsePythonClient.git@develop"
-        )
+            "Please upgrade synapseclient to 4.14.0 or later:\n"
+            "  pip install 'synapseclient>=4.14.0'"
+        ) from e
 
     # Create the record-based metadata task
     # Build kwargs to conditionally include upsert_keys
@@ -174,12 +266,16 @@ def create_recordset_task(
         'curation_task_name': curation_task_name,
         'instructions': instructions,
         'schema_uri': schema_uri,
-        'bind_schema_to_record_set': bind_schema
+        'bind_schema_to_record_set': bind_schema,
+        'authorization_mode': authorization_mode_to_send
     }
 
     # Only include upsert_keys if provided
     if upsert_keys is not None:
         task_kwargs['upsert_keys'] = upsert_keys
+
+    if assignee_principal_id is not None:
+        task_kwargs['assignee_principal_id'] = assignee_principal_id
 
     record_set, curation_task, data_grid = create_record_based_metadata_task(**task_kwargs)
 
@@ -187,6 +283,7 @@ def create_recordset_task(
     print(f"  RecordSet ID: {record_set.id}")
     print(f"  Task ID: {curation_task.task_id}")
     print(f"  DataGrid Session ID: {data_grid.session_id}")
+    print(f"  Authorization mode: {authorization_mode_value(curation_task) or 'unset'}")
 
     return {
         "recordset_id": record_set.id,
@@ -195,7 +292,9 @@ def create_recordset_task(
         "schema_uri": schema_uri,
         "project_id": project_id,
         "folder_id": folder_id,
-        "record_set_name": record_set_name
+        "record_set_name": record_set_name,
+        "assignee_principal_id": assignee_principal_id,
+        "authorization_mode": authorization_mode_value(curation_task)
     }
 
 
@@ -220,6 +319,13 @@ Examples:
     --task-name "DataLandscape_Curation" \\
     --upsert-keys study name \\
     --instructions "Please fill out Data Landscape records"
+
+  # Assign the task to a user or team
+  python create_recordset_task.py \\
+    --folder-id syn87654321 \\
+    --recordset-name "Portal" \\
+    --template $URI \\
+    --assignee 273957
 
   # Skip schema binding
   python create_recordset_task.py \\
@@ -261,7 +367,7 @@ Notes:
     parser.add_argument(
         '--template',
         required=True,
-        help='Template name (e.g., ImagingAssayTemplate) or full schema URI'
+        help='Template name, case-insensitive (e.g., ImagingAssayTemplate or imagingassaytemplate) or full schema URI'
     )
 
     parser.add_argument(
@@ -287,6 +393,26 @@ Notes:
         '--instructions',
         default='Please update records',
         help='Instructions for data contributors'
+    )
+
+    parser.add_argument(
+        '--assignee',
+        default=None,
+        help='Username, team name, or numeric principal ID to assign the task to'
+    )
+
+    parser.add_argument(
+        '--authorization-mode',
+        choices=['SOURCE_BENEFACTOR', 'SESSION_OWNER'],
+        default=None,
+        help=(
+            'Who may join the task\'s Grid session. SOURCE_BENEFACTOR lets anyone with '
+            'EDIT access on the RecordSet collaborate in one shared session; '
+            'SESSION_OWNER restricts it to whoever opened the session and their team. '
+            'If omitted, a new task gets SOURCE_BENEFACTOR and an existing task keeps '
+            'its mode. Changing the mode of an existing task resets its active Grid '
+            'session.'
+        )
     )
 
     parser.add_argument(
@@ -321,7 +447,9 @@ Notes:
             curation_task_name=args.task_name,
             upsert_keys=args.upsert_keys,
             instructions=args.instructions,
-            bind_schema=args.bind_schema
+            bind_schema=args.bind_schema,
+            assignee=args.assignee,
+            authorization_mode=args.authorization_mode
         )
 
         if args.output_format == 'github':
@@ -336,6 +464,8 @@ Notes:
                     f.write(f"project_id={result['project_id']}\n")
                     f.write(f"folder_id={result['folder_id']}\n")
                     f.write(f"record_set_name={result['record_set_name']}\n")
+                    f.write(f"assignee_principal_id={result['assignee_principal_id']}\n")
+                    f.write(f"authorization_mode={result['authorization_mode']}\n")
             else:
                 print("\nGitHub Actions outputs:")
                 for key, value in result.items():

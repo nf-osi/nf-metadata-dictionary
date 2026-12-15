@@ -1,121 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-clinicalassaytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "compoundDose": {}
-        },
-        "required": [
-          "compoundDose"
-        ]
-      },
-      "then": {
-        "properties": {
-          "compoundDoseUnit": {}
-        },
-        "required": [
-          "compoundDoseUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "General template for typically tabular **individual-level** data. This can include repeated measures and a drug treatment context.",
   "properties": {
     "experimentalFactor": {
@@ -138,6 +23,16 @@
       "type": "string",
       "title": "experimentalCondition"
     },
+    "comments": {
+      "description": "Brief free-text comments that may also be important to understanding the resource.",
+      "type": "string",
+      "title": "comments"
+    },
+    "experimentalTimepoint": {
+      "description": "The numeric value indicating the time elapsed from the beginning of the experiment at which the specimen was collected. Use in tandem with timePointUnit",
+      "type": "number",
+      "title": "experimentalTimepoint"
+    },
     "timepointUnit": {
       "description": "",
       "enum": [
@@ -158,19 +53,28 @@
       "title": "compoundName"
     },
     "compoundDose": {
-      "description": "A dose quantity for the treatment compound. To be used with compoundDoseUnit.",
-      "type": "string",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "description": "Controlled non-numeric values for compound doses that cannot be represented by a single quantity.",
+          "enum": [
+            "Not Applicable",
+            "Not Available",
+            "Multiple Doses"
+          ],
+          "title": "CompoundDoseCategoryEnum",
+          "type": "string"
+        }
+      ],
+      "description": "A dose quantity for the treatment compound. Use \"Not Applicable\" only when no compound dose applies to the described data, such as a true blank or calibration artifact or a genetic or physical intervention that does not involve a compound. Vehicle controls (for example, DMSO) are compound exposures: record the vehicle in compoundName and its concentration in compoundDose and compoundDoseUnit. Use \"Not Available\" when a dose was not recorded, and \"Multiple Doses\" when the data covers doses that cannot be represented by one value. Numeric doses should be accompanied by compoundDoseUnit.",
       "title": "compoundDose"
     },
     "compoundDoseUnit": {
       "description": "A unit associated with the value(s) in compoundDose.",
       "type": "string",
       "title": "compoundDoseUnit"
-    },
-    "comments": {
-      "description": "Brief free-text comments that may also be important to understanding the resource.",
-      "type": "string",
-      "title": "comments"
     },
     "age": {
       "anyOf": [
@@ -294,6 +198,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -431,6 +336,7 @@
         "grip strength",
         "grooming behavior assay",
         "hand-held dynamometry",
+        "mechanical conflict-avoidance assay",
         "metabolic screening",
         "n-back task",
         "neuropsychological assessment",
@@ -446,6 +352,7 @@
         "scale",
         "six-minute walk test",
         "survival",
+        "visual evoked potential",
         "weight",
         "word recognition score"
       ],
@@ -494,12 +401,13 @@
       "type": "string"
     },
     "fileFormat": {
-      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
       "type": "string",
       "enum": [
         "RCC",
         "csv",
         "excel",
+        "numbers",
         "parquet",
         "tsv",
         "txt",
@@ -509,7 +417,34 @@
         "hyperlink",
         "md",
         "pdf",
-        "powerpoint"
+        "powerpoint",
+        "MPEG-4",
+        "md5",
+        "ngchm",
+        "ab1",
+        "abf",
+        "arf",
+        "dna",
+        "edat3",
+        "eds",
+        "fcs",
+        "fig",
+        "gb",
+        "h5",
+        "hdf5",
+        "idx",
+        "log",
+        "out",
+        "pcrd",
+        "psydat",
+        "pzfx",
+        "raw",
+        "rmd",
+        "sav",
+        "sdf",
+        "sif",
+        "spk",
+        "svg"
       ],
       "title": "fileFormat"
     },
@@ -656,6 +591,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -683,6 +619,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -697,8 +634,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -735,6 +674,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -762,6 +702,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -775,10 +716,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -801,7 +745,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -814,10 +760,172 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "ClinicalAssayTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "experimentalTimepoint": {}
+              },
+              "required": [
+                "experimentalTimepoint"
+              ]
+            },
+            "then": {
+              "properties": {
+                "timepointUnit": {}
+              },
+              "required": [
+                "timepointUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "compoundDose": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Not Applicable"
+                      },
+                      {
+                        "const": "Not Available"
+                      },
+                      {
+                        "const": "Multiple Doses"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "compoundDose"
+              ]
+            },
+            "then": {
+              "properties": {
+                "compoundDoseUnit": {}
+              },
+              "required": [
+                "compoundDoseUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

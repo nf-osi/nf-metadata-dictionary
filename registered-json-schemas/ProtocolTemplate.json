@@ -4,7 +4,7 @@
   "description": "Describes protocol document based on https://bioschemas.org/profiles/LabProtocol/0.7-DRAFT.",
   "properties": {
     "fileFormat": {
-      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
       "type": "string",
       "enum": [
         "bai",
@@ -46,6 +46,10 @@
         "tranches",
         "vcf",
         "wiggle",
+        "ab1",
+        "fasta",
+        "scf",
+        "seq",
         "DICOM",
         "NWB",
         "PAR",
@@ -60,10 +64,14 @@
         "img",
         "jpg",
         "lif",
+        "lsm",
         "mov",
+        "mp4",
+        "ndpi",
         "nii",
         "ome-tiff",
         "png",
+        "scn",
         "svs",
         "sws",
         "tif",
@@ -81,11 +89,13 @@
         "RCC",
         "csv",
         "excel",
+        "numbers",
         "parquet",
         "tsv",
         "txt",
         "MATLAB script",
         "Python script",
+        "R markdown",
         "R script",
         "bash script",
         "js",
@@ -112,10 +122,14 @@
         "pdf",
         "powerpoint",
         "MPEG-4",
+        "md5",
+        "ngchm",
         "ab1",
         "abf",
+        "arf",
         "dna",
         "edat3",
+        "eds",
         "fcs",
         "fig",
         "gb",
@@ -124,6 +138,7 @@
         "idx",
         "log",
         "out",
+        "pcrd",
         "psydat",
         "pzfx",
         "raw",
@@ -272,6 +287,7 @@
         "live imaging",
         "magnetic resonance angiography",
         "magnetic resonance spectroscopy",
+        "micro-CT",
         "optical coherence tomography",
         "optical tomography",
         "phase-contrast microscopy",
@@ -281,6 +297,7 @@
         "spatial transcriptomics",
         "traction force microscopy",
         "transcranial doppler ultrasonography",
+        "transmission electron microscopy",
         "western blot",
         "FIA-MSMS",
         "FTIR spectroscopy",
@@ -329,6 +346,7 @@
         "grip strength",
         "grooming behavior assay",
         "hand-held dynamometry",
+        "mechanical conflict-avoidance assay",
         "metabolic screening",
         "n-back task",
         "neuropsychological assessment",
@@ -344,23 +362,34 @@
         "scale",
         "six-minute walk test",
         "survival",
+        "visual evoked potential",
         "weight",
         "word recognition score",
         "2D AlamarBlue absorbance",
         "2D AlamarBlue fluorescence",
         "3D microtissue viability",
         "ATPase activity assay",
+        "AlphaScreen",
         "BrdU proliferation assay",
+        "Caspase-Glo 3/7 assay",
+        "CellTiter-Glo assay",
         "ELISA",
         "EdU proliferation assay",
         "FLIPR high-throughput cellular screening",
+        "GTPase activity assay",
         "HPLC",
         "Migration Assay",
+        "NanoBRET",
+        "RealTime-Glo Annexin V assay",
+        "RealTime-Glo MT assay",
         "SDS-PAGE",
         "STR profile",
         "TIDE",
+        "TUNEL assay",
         "TriKinetics activity monitoring",
+        "X-ray crystallography",
         "array",
+        "bio-layer interferometry",
         "blue native PAGE",
         "bone histomorphometry",
         "cAMP-Glo Max Assay",
@@ -370,6 +399,7 @@
         "cell painting",
         "cell permeability assay",
         "cell proliferation",
+        "cell shape analysis",
         "cell viability assay",
         "combination library screen",
         "combination screen",
@@ -411,12 +441,14 @@
         "single molecule drug screen assay",
         "small molecule library screen",
         "sorbitol dehydrogenase activity level assay",
+        "sphere formation assay",
         "split-GFP assay",
         "static histomorphometry",
         "static light scattering",
         "survival",
         "trans-endothelial electrical resistance",
         "twin spot assay",
+        "visual evoked potential",
         "western blot",
         "whole-cell patch clamp",
         "combination library screen",
@@ -458,11 +490,26 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "title",
-    "resourceType"
-  ],
   "title": "ProtocolTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "fileFormat",
+          "title",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

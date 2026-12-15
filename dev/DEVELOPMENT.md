@@ -9,7 +9,7 @@ Developer-oriented documentation for the NF Metadata Dictionary. For general ove
 | **Build all artifacts** | `make all` |
 | **Generate single schema** | `python utils/gen-json-schema-class.py --class DataLandscape --skip-validation` |
 | **Validate all schemas** | `python utils/gen-json-schema-class.py` |
-| **Register schemas** | `python utils/register-schemas.py` |
+| **Register schemas** | `python utils/register-schemas.py` ⚠️ normally run only by the release workflow (see below) |
 | **Create file-based task** | `python utils/create_curation_task.py --folder-id syn123 --template RNASeqTemplate` |
 | **Create record-based task** | `python utils/create_recordset_task.py --folder-id syn456 --recordset-name "Study_2025" --template DataLandscape` |
 
@@ -77,7 +77,7 @@ JSON Schema `if` / `then` / `else` is used for:
 1. **Derived annotations** - Auto-populating fields from other values
 2. **Dynamic validation** - Switching rules by field value, such as `dataType`
 
-More complex conditional rules live in `rules/`.
+Conditional rules are LinkML `rules:` blocks in the templates and mixins under `modules/`; `rules/super_rules.json` is only used to build the Superdataset schema.
 
 **Example use case:** Changing `dataType` updates the allowed assay options, file formats, and required fields.
 
@@ -133,8 +133,15 @@ Reference: [SWC-7491](https://sagebionetworks.jira.com/browse/SWC-7491?focusedCo
 **PR Validation** (`.github/workflows/main-ci.yml`)
 1. Generates JSON schemas from LinkML sources
 2. Validates against Synapse API (dry-run)
-3. Reports results in PR comment
-4. Blocks merge if validation fails
+3. Runs the pytest files listed in the workflow's `Run pytest` step (see [Local Testing](#local-testing))
+4. Reports results in PR comment
+5. Blocks merge if validation fails
+
+**Release** (`.github/workflows/release-new-version.yaml`)
+Runs on the 1st and 15th of each month, or on manual dispatch.
+Scheduled runs ask Claude whether the commits since the last tag warrant a release and at what `MAJOR.MINOR`; if the Anthropic API is unreachable or answers with something unusable, `utils/decide_release.py` decides deterministically instead so the cadence continues.
+Both paths emit the same decision JSON, and the run's step summary records which one decided.
+See [Release Procedures](../README.md#release-procedures) for triggers and dispatch inputs.
 
 **Schema Registration**
 Typically performed on versioned releases using `register-schemas.py`.
@@ -175,6 +182,8 @@ python utils/gen-json-schema-class.py --version 0.2.0
 
 Register validated JSON schemas with Synapse.
 
+> ⚠️ Normally run only by the [release workflow](../.github/workflows/release-new-version.yaml), which registers versioned copies. Running it by hand publishes the repo's **unversioned** schemas to the production `org.synapse` organization.
+
 **Usage:**
 ```bash
 # Register all schemas
@@ -200,6 +209,41 @@ SYNAPSE_AUTH_TOKEN="$TOKEN" python utils/register-schemas.py \
 
 **Note:** `--include` overrides `--exclude` if both provided.
 
+##### decide_release.py
+
+Decide whether the Release workflow should cut a release, and at what `MAJOR.MINOR`.
+Judges the AI evaluator's answer and decides deterministically whenever that answer cannot be used.
+Standard library only, so no extra installs are needed.
+
+**Usage:**
+```bash
+# Collect the commit range the decision is made from
+git -c core.quotePath=false log v11.1.22..HEAD --no-merges \
+  --name-only --format='%x1e%h %s' > /tmp/commit_paths.txt
+
+# Deterministic decision on its own
+python utils/decide_release.py decide \
+  --last-tag v11.1.22 --commit-paths-file /tmp/commit_paths.txt
+
+# Judge a captured API response, falling back if it is unusable
+python utils/decide_release.py accept-ai \
+  --last-tag v11.1.22 --http-code 200 \
+  --response-file /tmp/api_response.json \
+  --commit-paths-file /tmp/commit_paths.txt
+```
+
+**Subcommands:**
+
+| Subcommand | Prints on stdout |
+|---|---|
+| `decide` | The deterministic decision: `{release, reasoning}`, plus `version` when releasing |
+| `accept-ai` | `{source, fallback_reason, decision}`, where `source` is `ai` or `fallback` |
+
+`accept-ai` exits non-zero only when the resulting decision is unreleasable (e.g. a version that is not `MAJOR.MINOR` or is behind the last tag); an unusable AI response is a fallback, not a failure.
+
+The deterministic path proposes a release only when the non-automated commits (those whose subject holds neither `Rebuild all artifacts` nor `[skip ci]`) touch `modules/`, `rules/`, `dist/`, `registered-json-schemas/`, `header.yaml`, `Makefile`, or `utils/gen-json-schema-class.py`.
+It only ever proposes a MINOR bump and omits release notes, leaving the workflow to use GitHub's auto-generated notes.
+
 
 ### Schema Limits & Validation
 
@@ -215,7 +259,7 @@ File views have the stricter limit, so we use conservative column sizes:
 
 ```
 STRING: 80 chars (covers 100% of enum values, max: 77 chars)
-LIST: 80 chars × 40 items max
+LIST: 80 chars per item × 20 items max
 name column: 256 chars
 Largest schema: ~52.7KB (PortalDataset, Superdataset)
 ```
@@ -252,10 +296,42 @@ It checks:
 Synapse curation tasks support structured metadata collection with registered JSON schemas. Two task types are supported.
 
 > [!IMPORTANT]
-> Currently, this functionality requires synapsePythonClient develop branch:
+> Requires `synapseclient>=4.14.0` (both scripts rely on `synapseclient.extensions.curator` and `AuthorizationMode`).
+> `create_recordset_task.py` additionally requires `pandas`, which `synapseclient` does not
+> pull in: `create_record_based_metadata_task()` imports it, so a bare `synapseclient` install
+> fails with `ModuleNotFoundError: No module named 'pandas'`.
 > ```bash
-> pip install git+https://github.com/Sage-Bionetworks/synapsePythonClient.git@develop
+> # file-based tasks (create_curation_task.py)
+> pip install 'synapseclient>=4.14.0'
+>
+> # record-based tasks (create_recordset_task.py)
+> pip install 'synapseclient>=4.14.0' pandas
 > ```
+
+#### Wrapper vs. synapseclient
+
+Both scripts build on top of `synapseclient`'s curation task support, but they are not
+thin passthroughs to it. The table below is the actual diff, so it's clear what would be
+lost if these scripts were ever replaced by direct client calls.
+
+| What our wrapper adds | Why synapseclient doesn't cover it |
+|---|---|
+| Local, short template name → `schema_uri` resolution (reads `registered-json-schemas/{template}.json`) | The client takes a `schema_uri` only; wrapper allows convenient short-name reference by taking advantage of registered-json-schemas folder  |
+| Enforces our team's task naming convention — `dataType` is auto-generated as `{folder_name} ({folder_id})` | The client's `curation_task_name` is used verbatim as `data_type`; it has no naming convention of its own, let alone ours |
+| Pre-flight check for files that already have annotations matching the new template's fields | No equivalent — the client has no awareness of annotation state before task creation |
+| `--replace` (delete the stale task and rebind the schema when switching templates on an already-configured folder) | No equivalent, this convenience was added in #875 |
+| `--assignee` + a permission check (warns if the assignee lacks `READ`/`CREATE`/`UPDATE` on the folder; never grants access) | `assignee_principal_id` implies future writes by the assignee so permissions should be checked, and client doesn't do this |
+| Sized `STRING`/list columns (max 80 chars / 20 items) instead of unbounded `MEDIUMTEXT` | The client's own column builder doesn't account for Synapse's 64KB file-view row limit; using it as-is would reintroduce a real production incident (PR #843, `ScRNASeqTemplate` row-size breach) |
+
+What we *do* delegate to the client (as of `synapseclient>=4.12.0`):
+- `project_id_from_entity_id()` for folder→project traversal (replaced a hand-rolled loop)
+- `Folder.bind_schema()` for schema binding — it's a PUT, so rebinding just overwrites; no manual unbind step needed
+- `EntityView`'s own default columns (`include_default_columns=True`) + `reorder_column()`, instead of manually constructing `id`/`name` columns (which collided with the defaults and risked corrupting `id`'s special meaning)
+- `CurationTask.store()`'s built-in non-destructive upsert (merges by `project_id` + `data_type` automatically). The exception is the Grid authorization mode. Changing it resets the task's active Grid session, so for an existing task the scripts send its current mode back unless `--authorization-mode` is given, and a new task gets `SOURCE_BENEFACTOR`
+- `assignee_principal_id` on `CurationTask`, passed straight through
+
+We deliberately do **not** call `synapseclient.extensions.curator.create_file_based_metadata_task()` /
+`create_json_schema_entity_view()` wholesale — see the column-sizing row above.
 
 #### File-Based Curation Tasks
 
@@ -266,7 +342,7 @@ Synapse curation tasks support structured metadata collection with registered JS
 **What it creates:**
 - EntityView (file view) with schema-derived columns
 - CurationTask bound to the folder
-- Auto-generated dataType: `{template_base}-{folder_id}`
+- `dataType` (the task's display name in Synapse), enforced as `{folder_name} ({folder_id})`
 
 **Usage:**
 ```bash
@@ -287,12 +363,14 @@ SYNAPSE_AUTH_TOKEN="$TOKEN" python utils/create_curation_task.py \
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--folder-id` | Upload folder Synapse ID (required) | - |
-| `--template` | Template name or schema URI (required) | - |
+| `--template` | Template name *or* schema URI (required) | - |
 | `--instructions` | Instructions for contributors | "Please add metadata for your files" |
 | `--bind-schema` / `--no-bind-schema` | Bind schema to folder | True |
+| `--replace` | Delete any existing curation task for this folder and rebind the schema before creating a new one; use when switching templates | False |
+| `--assignee` | Username, team name, or numeric principal ID to assign the task to; existing folder permissions are checked (not granted). Email addresses are *not* supported — Synapse does not allow principal lookup by email | None |
 | `--output-format` | `json` or `github` | `json` |
 
-**Output:** `task_id`, `fileview_id`, `data_type`, `schema_uri`, `project_id`
+**Output:** `task_id`, `fileview_id`, `data_type`, `schema_uri`, `project_id`, `assignee_principal_id`
 
 #### Record-Based Curation Tasks
 
@@ -343,16 +421,21 @@ SYNAPSE_AUTH_TOKEN="$TOKEN" python utils/create_recordset_task.py \
 Run all pytest-based tests from the repo root:
 
 ```bash
+pip install pytest jsonschema pyyaml jsonref synapseclient   # same set CI installs
 python -m pytest tests/ -v
 ```
 
-Individual test files:
+Individual test files (all of these run in `main-ci.yml`):
 
 | Test file | What it covers |
 |---|---|
-| `tests/test_schema_instances.py` | JSON instances validate correctly against registered schemas |
+| `tests/test_schema_instances.py` | JSON instances validate correctly against registered schemas; also that `deprecated:` permissible values are still emitted into the generated enum |
 | `tests/test_template_datatypes.py` | Every non-abstract template class declares valid `dataType` annotations |
 | `tests/test_model_system_sync.py` | Model system data is in sync |
+| `tests/test_schema_escape_hatches.py` | Deliberate escape hatches (e.g. `Other Platform`) stay permitted |
+| `tests/test_folder_schema_exemption.py` | File-based template requirements exempt folders, and nothing else |
+| `tests/test_decide_release.py` | Release decision: AI acceptance, deterministic fallback, and the CLI contract |
+| `tests/test_enum_harmonization.py` | `ManifestationEnum` and `Tumor` stay label-identical where they overlap, so file-level `tumorType` rolls up onto dataset- and study-level `manifestation` without a crosswalk (see [Duplicated enum subsets](DESIGN.md#when-the-subset-relation-cant-be-expressed-in-linkml)) |
 
 #### JSON schema instance tests
 

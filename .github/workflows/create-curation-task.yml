@@ -49,6 +49,7 @@ on:
           - ProteinAssayTemplate
           - ProteomicsAssayTemplate
           - RNASeqTemplate
+          - SangerSequencingTemplate
           - ScRNASeqTemplate
           - ScSequencingAssayTemplate
           - WESTemplate
@@ -95,6 +96,20 @@ on:
         required: false
         type: boolean
         default: false
+      assignee:
+        description: 'Username, team name, or numeric principal ID to assign the task to (optional; email lookup is not supported by Synapse). Existing folder permissions are checked, not granted.'
+        required: false
+        type: string
+        default: ''
+      authorization_mode:
+        description: 'Who may join the Grid session. "default" gives a new task SOURCE_BENEFACTOR (anyone with EDIT on the folder shares one session) and leaves an existing task unchanged. Changing the mode of an existing task resets its active session.'
+        required: false
+        type: choice
+        default: default
+        options:
+          - default
+          - SOURCE_BENEFACTOR
+          - SESSION_OWNER
       create_issue:
         description: 'Create mirror GitHub issue with task info'
         required: false
@@ -128,8 +143,7 @@ jobs:
 
       - name: Install Synapse Python client
         run: |
-          # Install from develop branch which has curation task support
-          pip install git+https://github.com/Sage-Bionetworks/synapsePythonClient.git@develop
+          pip install 'synapseclient>=4.14.0'
 
       - name: Create curation task and bind schema
         id: create_task
@@ -142,6 +156,8 @@ jobs:
             --instructions "${{ inputs.instructions }}" \
             --bind-schema \
             ${{ inputs.replace && '--replace' || '' }} \
+            ${{ inputs.assignee != '' && format('--assignee "{0}"', inputs.assignee) || '' }} \
+            ${{ inputs.authorization_mode != 'default' && format('--authorization-mode {0}', inputs.authorization_mode) || '' }} \
             --output-format github
 
       - name: Display task summary
@@ -154,6 +170,8 @@ jobs:
           echo "- **Data Type:** ${{ steps.create_task.outputs.data_type }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Template:** ${{ inputs.template }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Schema URI:** ${{ steps.create_task.outputs.schema_uri }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Assignee (Synapse principal ID):** ${{ steps.create_task.outputs.assignee_principal_id != '' && steps.create_task.outputs.assignee_principal_id || 'Not assigned' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Grid authorization mode:** ${{ steps.create_task.outputs.authorization_mode != '' && steps.create_task.outputs.authorization_mode || 'Not set (Synapse default: SESSION_OWNER)' }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Resources Created" >> $GITHUB_STEP_SUMMARY
           echo "- **Project:** [${{ steps.create_task.outputs.project_id }}](https://www.synapse.org/#!Synapse:${{ steps.create_task.outputs.project_id }})" >> $GITHUB_STEP_SUMMARY
@@ -179,6 +197,8 @@ jobs:
           - **Data Type:** ${{ steps.create_task.outputs.data_type }}
           - **Template:** ${{ inputs.template }}
           - **Schema URI:** ${{ steps.create_task.outputs.schema_uri }}
+          - **Assignee (Synapse principal ID):** ${{ steps.create_task.outputs.assignee_principal_id != '' && steps.create_task.outputs.assignee_principal_id || 'Not assigned' }}
+          - **Grid authorization mode:** ${{ steps.create_task.outputs.authorization_mode != '' && steps.create_task.outputs.authorization_mode || 'Not set (Synapse default: SESSION_OWNER)' }}
 
           ### Resources Created
           - **Project:** [${{ steps.create_task.outputs.project_id }}](https://www.synapse.org/#!Synapse:${{ steps.create_task.outputs.project_id }})

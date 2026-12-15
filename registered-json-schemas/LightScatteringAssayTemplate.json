@@ -1,108 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-lightscatteringassaytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "concentrationNaCl": {}
-        },
-        "required": [
-          "concentrationNaCl"
-        ]
-      },
-      "then": {
-        "properties": {
-          "concentrationNaClUnit": {}
-        },
-        "required": [
-          "concentrationNaClUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "concentrationMaterial": {}
-        },
-        "required": [
-          "concentrationMaterial"
-        ]
-      },
-      "then": {
-        "properties": {
-          "concentrationMaterialUnit": {}
-        },
-        "required": [
-          "concentrationMaterialUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "concentrationNaCl": {}
-        },
-        "required": [
-          "concentrationNaCl"
-        ]
-      },
-      "then": {
-        "properties": {
-          "concentrationNaClUnit": {}
-        },
-        "required": [
-          "concentrationNaClUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "platform": {},
-          "specimenID": {}
-        },
-        "required": [
-          "specimenID",
-          "platform"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay"
-        ]
-      }
-    }
-  ],
   "description": "Template for dynamic or static light scattering data adapted from ISA-TAB-Nano specs.",
   "properties": {
     "pH": {
@@ -112,7 +10,7 @@
     },
     "concentrationNaCl": {
       "description": "Numeric value for NaCl concentration",
-      "type": "string",
+      "type": "number",
       "title": "concentrationNaCl"
     },
     "concentrationNaClUnit": {
@@ -132,17 +30,27 @@
         "2D AlamarBlue fluorescence",
         "3D microtissue viability",
         "ATPase activity assay",
+        "AlphaScreen",
         "BrdU proliferation assay",
+        "Caspase-Glo 3/7 assay",
+        "CellTiter-Glo assay",
         "ELISA",
         "EdU proliferation assay",
         "FLIPR high-throughput cellular screening",
+        "GTPase activity assay",
         "HPLC",
         "Migration Assay",
+        "NanoBRET",
+        "RealTime-Glo Annexin V assay",
+        "RealTime-Glo MT assay",
         "SDS-PAGE",
         "STR profile",
         "TIDE",
+        "TUNEL assay",
         "TriKinetics activity monitoring",
+        "X-ray crystallography",
         "array",
+        "bio-layer interferometry",
         "blue native PAGE",
         "bone histomorphometry",
         "cAMP-Glo Max Assay",
@@ -152,6 +60,7 @@
         "cell painting",
         "cell permeability assay",
         "cell proliferation",
+        "cell shape analysis",
         "cell viability assay",
         "combination library screen",
         "combination screen",
@@ -193,12 +102,14 @@
         "single molecule drug screen assay",
         "small molecule library screen",
         "sorbitol dehydrogenase activity level assay",
+        "sphere formation assay",
         "split-GFP assay",
         "static histomorphometry",
         "static light scattering",
         "survival",
         "trans-endothelial electrical resistance",
         "twin spot assay",
+        "visual evoked potential",
         "western blot",
         "whole-cell patch clamp"
       ],
@@ -239,17 +150,25 @@
       "title": "dataType"
     },
     "fileFormat": {
-      "description": "Tabular data formats including spreadsheets and delimited files",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
+      "type": "string",
       "enum": [
         "RCC",
         "csv",
         "excel",
+        "numbers",
         "parquet",
         "tsv",
-        "txt"
+        "txt",
+        "ai",
+        "doc",
+        "html",
+        "hyperlink",
+        "md",
+        "pdf",
+        "powerpoint"
       ],
-      "title": "fileFormat",
-      "type": "string"
+      "title": "fileFormat"
     },
     "materialType": {
       "description": "Type of material in the characterization",
@@ -260,11 +179,14 @@
       "description": "Other platforms and analysis tools",
       "enum": [
         "2D Incucyte",
+        "3D Incucyte",
         "Caliper",
         "Malvern Zetasizer",
         "NanoFCM",
+        "NanoSight",
         "Not Applicable",
         "Other Platform",
+        "Roche LightCycler 480",
         "Scale",
         "XF24 Extracellular Flux Analyzer",
         "Zeno Electronic Walkway",
@@ -295,10 +217,145 @@
       "title": "specimenID"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "LightScatteringAssayTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "concentrationNaCl": {}
+              },
+              "required": [
+                "concentrationNaCl"
+              ]
+            },
+            "then": {
+              "properties": {
+                "concentrationNaClUnit": {}
+              },
+              "required": [
+                "concentrationNaClUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "concentrationMaterial": {}
+              },
+              "required": [
+                "concentrationMaterial"
+              ]
+            },
+            "then": {
+              "properties": {
+                "concentrationMaterialUnit": {}
+              },
+              "required": [
+                "concentrationMaterialUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "concentrationNaCl": {}
+              },
+              "required": [
+                "concentrationNaCl"
+              ]
+            },
+            "then": {
+              "properties": {
+                "concentrationNaClUnit": {}
+              },
+              "required": [
+                "concentrationNaClUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "platform": {},
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID",
+                "platform"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

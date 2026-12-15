@@ -1,7 +1,54 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-animalindividualtemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "Template for non-human individual-level data. For xenografts, individualID references the cell line donor. Use sex/age/species for the individual animal. Use modelSystemName for the animal model genetic background, with modelSpecies/modelSex/modelAge for the model host animal.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "age": {
+            "not": {
+              "anyOf": [
+                {
+                  "const": "Unknown"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "age"
+        ]
+      },
+      "then": {
+        "properties": {
+          "ageUnit": {}
+        },
+        "required": [
+          "ageUnit"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "species": {
+            "const": "Homo sapiens"
+          }
+        },
+        "required": [
+          "species"
+        ]
+      },
+      "then": {
+        "properties": {
+          "age": {
+            "maximum": 89.99999
+          }
+        }
+      }
+    }
+  ],
+  "description": "Template for non-human individual-level data. Use sex/age/species for the individual animal, and modelSystemName for the name of the mouse model.",
   "properties": {
     "individualID": {
       "description": "A unique identifier (non-PII) that represents the individual from which the data came. This could be a patient or animal ID.",
@@ -10,49 +57,6 @@
       },
       "type": "array",
       "title": "individualID"
-    },
-    "sex": {
-      "description": "Phenotypic expression of chromosomal makeup that defines a study subject as male, female, or other.",
-      "type": "string",
-      "enum": [
-        "Female",
-        "Male",
-        "Unknown",
-        "Not Applicable"
-      ],
-      "title": "sex"
-    },
-    "age": {
-      "anyOf": [
-        {
-          "type": "number"
-        },
-        {
-          "description": "Masked age values for privacy protection. Used when exact age cannot be reported due to HIPAA or other privacy regulations.",
-          "enum": [
-            ">= 90",
-            "Unknown"
-          ],
-          "title": "AgeMask",
-          "type": "string"
-        }
-      ],
-      "description": "Age of the individual. Use with `ageUnit`. IMPORTANT: For human data, HIPAA requires masking ages >= 90; use the `AgeMask` value \">= 90\" instead of the exact value to protect participant privacy.",
-      "title": "age"
-    },
-    "ageUnit": {
-      "description": "",
-      "enum": [
-        "days",
-        "hours",
-        "minutes",
-        "months",
-        "seconds",
-        "weeks",
-        "years"
-      ],
-      "title": "modelAgeUnit",
-      "type": "string"
     },
     "diagnosis": {
       "description": "",
@@ -116,6 +120,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -136,25 +141,6 @@
       "description": "The individual's actual germline mutation.",
       "type": "string",
       "title": "germlineMutation"
-    },
-    "species": {
-      "description": "",
-      "enum": [
-        "Danio rerio",
-        "Drosophila melanogaster",
-        "Gallus gallus",
-        "Homo sapiens",
-        "Mus musculus",
-        "Macaca nemestrina",
-        "Mus musculus (humanized)",
-        "Oryctolagus cuniculus",
-        "Pan troglodytes",
-        "Rattus norvegicus",
-        "Rhesus macaque",
-        "Sus scrofa"
-      ],
-      "title": "species",
-      "type": "string"
     },
     "modelSystemName": {
       "description": "A group of presumed common ancestry with clear-cut physiological but usually not morphological distinctions such as an animal model or cell line. EXAMPLE(S):  HEK293 (cell line), Minnesota5 (swine strain), DXL (poultry strain), RB51 (vaccine strain of Brucella abortus)",
@@ -298,6 +284,7 @@
           "HAP1 NF1 (-) 3",
           "HAP1 NF1 (-) 4",
           "HBE135-E6E7",
+          "HBE4-E6/E7",
           "HCT 116",
           "HCT 15",
           "HEK293",
@@ -336,9 +323,31 @@
           "HTh74 clone 7",
           "HeLa SilenciX NF1",
           "HuP-T4",
-          "JH-2-002",
-          "JH-2-009",
-          "JH-2-031",
+          "JH-2-002 (MPNST)",
+          "JH-2-002 (PN)",
+          "JH-2-003",
+          "JH-2-004",
+          "JH-2-006",
+          "JH-2-009 (MPNST)",
+          "JH-2-009 (PN)",
+          "JH-2-009-d",
+          "JH-2-010",
+          "JH-2-013",
+          "JH-2-014",
+          "JH-2-015",
+          "JH-2-016",
+          "JH-2-017",
+          "JH-2-019",
+          "JH-2-021",
+          "JH-2-023",
+          "JH-2-025",
+          "JH-2-026",
+          "JH-2-029",
+          "JH-2-031 (MPNST)",
+          "JH-2-031 (PN)",
+          "JH-2-032",
+          "JH-2-155-b",
+          "JH-2-379-b",
           "KCL024",
           "KCL025",
           "KOMP ES cell line Nf1<tm1a(KOMP)Wtsi>",
@@ -352,6 +361,7 @@
           "LoVo",
           "Lu-65",
           "Lu-99",
+          "MCF-7",
           "MCF10A_NF1_1",
           "MCF10A_NF1_7A1",
           "MCF10A_NF1_7B2",
@@ -367,6 +377,7 @@
           "MPNST-90",
           "MPNST-91",
           "MPNST-92",
+          "MS03",
           "MUG-Mel1",
           "MUG-Mel1 clone C8",
           "MUG-Mel1 clone D5",
@@ -680,6 +691,13 @@
           "UCD65",
           "UHG-NP",
           "WT ES",
+          "WU-225",
+          "WU-356",
+          "WU-368",
+          "WU-386",
+          "WU-436",
+          "WU-487",
+          "WU-561",
           "WW165",
           "WZJ",
           "XF",
@@ -765,6 +783,7 @@
           "cNF97.2b",
           "cNF98.4c",
           "cNF98.4d",
+          "hSC2\u03bb-shNF2",
           "hTERT NF1 ipNF00.6",
           "hTERT NF1 ipNF03.3",
           "hTERT NF1 ipNF04.4",
@@ -802,8 +821,10 @@
           "AC007-hTERT",
           "Ben-Men-1",
           "Fb93.1",
+          "HEK293T",
           "HS02",
           "HS05",
+          "HUVEC",
           "JH-2-002-CL",
           "JH-2-079-CL",
           "JH-2-103-CL",
@@ -814,7 +835,9 @@
           "JHU 2-103-CL",
           "JHU 2-103-PDX",
           "M3 MPNST",
+          "MN1-LF",
           "NF2-/- AC007-hTERT",
+          "Neuro-2a",
           "Nf2-/- Schwann SC (mouse)",
           "SC4 [Mouse schwannoma]",
           "Schwann cell i28cNF NF1 -/- (#14)",
@@ -924,12 +947,14 @@
           "Nf1flox/-;P0A-Cre-",
           "Nf1flox/-;hGFAP-Cre",
           "Nf1flox/flox; NG2-Cre",
+          "Nf1flox/flox;Cdkn2a;CGD",
           "Nf1flox/flox;Cx3cr1+/gfp",
           "Nf1flox/flox;Islet1-Cre",
           "Nf1flox/flox;Krox20-Cre",
           "Nf1flox/flox;P0A-cre-",
           "Nf1flox/flox;PostnCre(+)",
           "Nf1flox/flox;Rac1flox/+;PostnCre(+)",
+          "Nf1flox/flox;Trp53flox/flox;CGD",
           "Nf1flox/floxRac1flox/flox;PostnCre(+)",
           "Nf1flox/mut",
           "Nf1flox/mut; GFAP-Cre",
@@ -937,15 +962,17 @@
           "Nf1flox/mut; Ptenflox/wt; GFAP-Cre (FMPC)",
           "Nf1pArg1947mp1",
           "Nf1tm1.1Kest",
-          "Nf1tm1a(KOMP)Wtsi",
           "Nf1tm1c(KOMP)Wtsi",
           "Nf1tm1d(KOMP)Wtsi",
           "Nf1tm2.1Kest",
           "P0-GGFb3",
           "PlpCre;Nf1flox/+",
           "PlpCreERT; Nf1flox/flox; eGFP",
+          "Prss56Cre/+; Rosa26tdTom/+; Nf1fl/fl",
+          "Prss56Cre/+; Rosa26tdTom/+; Nf1flox/\u2212",
           "Prx1-Cre+/- Nf1flox/+",
           "Prx1-Cre+/- Nf1flox/flox",
+          "Ptpn11E76K/+",
           "Spred1+/-",
           "Spred1-/-",
           "dNf1 Drosophila",
@@ -953,6 +980,7 @@
           "miR-155 +/-;Nf1flox/+",
           "miR-155 +/-;Nf1flox/+;DhhCre",
           "miR-155 -/-;Nf1flox/flox ;DhhCre",
+          "nf1a-/-;nf1b-/- zebrafish",
           "C57BL/6J",
           "GFAP-Cre; Nf1-C383X/Flox",
           "GFAP-Cre; Nf1-G848R/Flox",
@@ -975,9 +1003,53 @@
       "type": "array",
       "title": "modelSystemName"
     },
-    "modelSpecies": {
+    "age": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "description": "Masked age values for privacy protection. Used when exact age cannot be reported due to HIPAA or other privacy regulations.",
+          "enum": [
+            ">= 90",
+            "Unknown"
+          ],
+          "title": "AgeMask",
+          "type": "string"
+        }
+      ],
+      "description": "Age of the individual. Use with `ageUnit`. IMPORTANT: For human data, HIPAA requires masking ages >= 90; use the `AgeMask` value \">= 90\" instead of the exact value to protect participant privacy.",
+      "title": "age"
+    },
+    "ageUnit": {
       "description": "",
       "enum": [
+        "days",
+        "hours",
+        "minutes",
+        "months",
+        "seconds",
+        "weeks",
+        "years"
+      ],
+      "title": "ageUnit",
+      "type": "string"
+    },
+    "sex": {
+      "description": "Phenotypic expression of chromosomal makeup that defines a study subject as male, female, or other.",
+      "type": "string",
+      "enum": [
+        "Female",
+        "Male",
+        "Unknown",
+        "Not Applicable"
+      ],
+      "title": "sex"
+    },
+    "species": {
+      "description": "",
+      "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -992,36 +1064,6 @@
         "Sus scrofa"
       ],
       "title": "species",
-      "type": "string"
-    },
-    "modelSex": {
-      "description": "Sex of the individual animal model used in the experiment. Distinct from donor sex.",
-      "type": "string",
-      "enum": [
-        "Female",
-        "Male",
-        "Unknown",
-        "Not Applicable"
-      ],
-      "title": "modelSex"
-    },
-    "modelAge": {
-      "description": "Age of the individual animal model at time of experiment. Distinct from donor age. Use with modelAgeUnit.",
-      "type": "number",
-      "title": "modelAge"
-    },
-    "modelAgeUnit": {
-      "description": "",
-      "enum": [
-        "days",
-        "hours",
-        "minutes",
-        "months",
-        "seconds",
-        "weeks",
-        "years"
-      ],
-      "title": "modelAgeUnit",
       "type": "string"
     }
   },

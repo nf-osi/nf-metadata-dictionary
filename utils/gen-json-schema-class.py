@@ -1,52 +1,284 @@
 #!/usr/bin/env python3
 
-import subprocess
 import yaml
 import json
 import time
 import os
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 import jsonref
 import synapseclient
 from collections import OrderedDict
 
-def run_cmd(cmd):
-    """Run command and return output."""
-    try:
-        result = subprocess.run(cmd, check=True, stdout=subprocess.PIPE, text=True)
-        return result.stdout
-    except subprocess.CalledProcessError:
-        return None
+# linkml is imported lazily inside the generation helpers, NOT at module scope.
+# tests/test_toplevel_properties.py and tests/test_folder_schema_exemption.py exec this
+# file to reach process_schema(), and their CI jobs install neither linkml nor its
+# dependency tree. A module-level import makes those two jobs fail at collection.
 
-def get_class_property_order(schema_yaml_path, cls_name):
-    """Get the property order from the original YAML schema."""
-    try:
-        # Use a custom YAML loader that preserves order
-        from yaml import load
+
+FILE_ENTITY_CONCRETE_TYPE = "org.sagebionetworks.repo.model.FileEntity"
+FOLDER_CONCRETE_TYPE = "org.sagebionetworks.repo.model.Folder"
+
+
+def is_file_based_template(schema_yaml_path, cls_name):
+    """Return whether ``cls_name`` inherits from ``FileBasedTemplate``."""
+    if not schema_yaml_path:
+        return False
+
+    schema_data = _load_shared_yaml(schema_yaml_path)
+    classes = schema_data.get("classes", {})
+    current = cls_name
+    seen = set()
+
+    while current and current not in seen:
+        if current == "FileBasedTemplate":
+            return True
+        seen.add(current)
+        current = classes.get(current, {}).get("is_a")
+
+    return False
+
+
+# Keywords that can *demand* something of an entity, and so must not apply to a
+# folder: `required` directly, the applicators because they carry the conditional
+# `required` blocks generated from `requiresDependency`, and the rest because they
+# constrain the object as a whole.
+GUARDED_KEYWORDS = {
+    "required", "allOf", "anyOf", "oneOf", "not",
+    "patternProperties", "additionalProperties", "minProperties", "maxProperties",
+    "dependencies", "propertyNames",
+}
+
+
+def exempt_folders(schema):
+    """Exempt Synapse folders from a file-based template's *requirements*.
+
+    A schema bound to a folder is also evaluated against that folder's children,
+    including child folders.  A folder does not hold file metadata such as
+    ``fileFormat`` or ``resourceType``, so it should not be asked for any.  Every
+    other entity the binding reaches still has to comply -- a ``Link`` standing in
+    for a file is curated like the file it points at, so exempting it would leave
+    a hole in the validation.
+
+    The condition is stated as "not a folder" rather than "is a FileEntity" so an
+    entity that declares no ``concreteType`` -- a manifest row under test, an
+    upload in flight -- matches vacuously and stays subject to the requirements.
+
+    `type` and `properties` stay at the top level because Synapse and downstream tools expect them there.
+     This does not make folders invalid: folders are objects too, and properties only constrains fields that are present.
+    """
+    file_constraints = {
+        key: schema.pop(key)
+        for key in list(schema)
+        if key in GUARDED_KEYWORDS
+    }
+
+    if not file_constraints:
+        return
+
+    schema["allOf"] = [{
+        "if": {
+            "properties": {
+                "concreteType": {"not": {"const": FOLDER_CONCRETE_TYPE}}
+            }
+        },
+        "then": file_constraints,
+    }]
+
+# One parsed copy of the merged model, shared by every class we generate.
+#
+# This used to shell out to the `gen-json-schema` CLI once per class, which meant 62 cold
+# Python interpreters each re-parsing the 675KB dist/NF.yaml on a 2-vCPU runner.  Loading
+# the schema once and reusing it is ~3x faster per class locally and more than that in CI,
+# where interpreter and linkml import startup dominate.
+#
+# Reuse is safe: the generator does not mutate the SchemaDefinition it is handed.  There is
+# a test for that (tests/test_generator_equivalence.py) because it is a property of linkml,
+# not something this file controls.
+_SHARED_SCHEMA = None
+_SHARED_YAML = None
+
+
+def _load_shared_schema(schema_yaml_path):
+    global _SHARED_SCHEMA
+    if _SHARED_SCHEMA is None:
+        from linkml_runtime.utils.schemaview import load_schema_wrap
+        _SHARED_SCHEMA = load_schema_wrap(str(schema_yaml_path))
+    return _SHARED_SCHEMA
+
+
+def _load_shared_yaml(schema_yaml_path):
+    """Parsed dist/NF.yaml, cached.
+
+    is_file_based_template() and get_class_property_order() each used to re-read and
+    re-parse the 675KB merged model for every class, so a 63-class run parsed it 126
+    times on top of the generator's own load.
+    """
+    global _SHARED_YAML
+    if _SHARED_YAML is None:
         try:
             from yaml import CLoader as Loader
         except ImportError:
             from yaml import Loader
-
         with open(schema_yaml_path, 'r') as f:
-            # Load YAML while preserving key order
-            schema_data = load(f, Loader=Loader)
+            _SHARED_YAML = yaml.load(f, Loader=Loader)
+    return _SHARED_YAML
 
-        cls_def = schema_data.get('classes', {}).get(cls_name, {})
+
+def _worker_init(schema_yaml_path):
+    """Warm both caches once per worker process."""
+    _load_shared_schema(schema_yaml_path)
+    _load_shared_yaml(schema_yaml_path)
+
+
+def _worker_generate(cls_name, schema_yaml_path, version, out_dir):
+    """Generate, post-process and write one class's schema. Runs in a worker process.
+
+    Returns (cls_name, ok, changed). `changed` compares against whatever was already on
+    disk, which on a PR runner is the copy committed from main.
+    """
+    try:
+        schema_str = generate_raw_schema(schema_yaml_path, cls_name)
+        if not schema_str:
+            return cls_name, False, False
+        raw_schema = json.loads(schema_str)
+        final_schema = process_schema(raw_schema, cls_name, version, schema_yaml_path)
+        output_file = Path(out_dir) / f"{cls_name}.json"
+        rendered = json.dumps(final_schema, indent=2)
+        previous = output_file.read_text() if output_file.exists() else None
+        output_file.write_text(rendered)
+        return cls_name, True, rendered != previous
+    except Exception as e:
+        print(f"  ❌ {cls_name}: {type(e).__name__}: {e}")
+        return cls_name, False, False
+
+
+def generate_raw_schema(schema_yaml_path, cls_name):
+    """Generate the raw JSON Schema for one class.
+
+    Equivalent to:
+        gen-json-schema --top-class <cls> --inline --no-metadata --not-closed <yaml>
+    """
+    from linkml.generators.jsonschemagen import JsonSchemaGenerator
+
+    generator = JsonSchemaGenerator(
+        _load_shared_schema(schema_yaml_path),
+        top_class=cls_name,
+        inline=True,
+        metadata=False,
+        not_closed=True,
+    )
+    return generator.serialize()
+
+def get_class_property_order(schema_yaml_path, cls_name):
+    """Get the property order from the original YAML schema."""
+    try:
+        # Key order is preserved: dicts are insertion-ordered and the cached parse
+        # uses the same loader.
+        schema_data = _load_shared_yaml(schema_yaml_path)
+
+        classes = schema_data.get('classes', {})
+        cls_def = classes.get(cls_name, {})
 
         # Check if properties are defined in 'attributes' (PortalDataset style)
         if 'attributes' in cls_def:
             return list(cls_def['attributes'].keys())
-        # Otherwise check for 'slots' (Template style)
+        # Otherwise check for 'slots' (Template style).  Slots contributed by a
+        # mixin are not in the class's own list, so expand them explicitly --
+        # otherwise they fall through to the alphabetical tail in
+        # reorder_properties() and the curator sees them last.
         elif 'slots' in cls_def:
-            return cls_def['slots']
+            order = list(cls_def['slots'])
+            seen = set(order)
+
+            def add_mixin_slots(name, visited):
+                if name in visited:
+                    return
+                visited.add(name)
+                mixin_def = classes.get(name, {})
+                # A mixin may itself be composed of mixins; take those first so
+                # the more general fields lead.
+                for nested in mixin_def.get('mixins', []):
+                    add_mixin_slots(nested, visited)
+                for slot in mixin_def.get('slots', []):
+                    if slot not in seen:
+                        seen.add(slot)
+                        order.append(slot)
+
+            visited = set()
+            for mixin in cls_def.get('mixins', []):
+                add_mixin_slots(mixin, visited)
+
+            return order
 
         return []
     except Exception as e:
         print(f"Warning: Could not determine property order for {cls_name}: {e}")
         return []
+
+def _annotation_value(slot_def, tag):
+    """Return annotation `tag` from a raw slot/attribute dict, or None.
+
+    Annotations appear in the merged YAML either as a bare scalar (`maxLength: 50`)
+    or in LinkML's expanded form (`maxLength: {tag: maxLength, value: 50}`).
+    """
+    annotations = (slot_def or {}).get('annotations') or {}
+    value = annotations.get(tag)
+    if isinstance(value, dict):
+        value = value.get('value')
+    return value
+
+
+def get_class_max_lengths(schema_yaml_path, cls_name):
+    """Map property name -> maxLength from `annotations.maxLength` in the model.
+
+    LinkML has no string-length metaslot, so the length limit is carried as an
+    annotation. The nearest definition wins: the class's own slot_usage and
+    attributes, then its mixins and is_a ancestors, then the top-level slot.
+    """
+    schema_data = _load_shared_yaml(schema_yaml_path)
+    classes = schema_data.get('classes', {}) or {}
+    slots = schema_data.get('slots', {}) or {}
+
+    lineage, visited = [], set()
+
+    def walk(name):
+        if not name or name in visited:
+            return
+        visited.add(name)
+        cls_def = classes.get(name) or {}
+        lineage.append(cls_def)
+        for mixin in cls_def.get('mixins', []) or []:
+            walk(mixin)
+        walk(cls_def.get('is_a'))
+
+    walk(cls_name)
+
+    max_lengths = {}
+    for slot_name, slot_def in slots.items():
+        value = _annotation_value(slot_def, 'maxLength')
+        if value is not None:
+            max_lengths[slot_name] = int(value)
+    # Apply farthest ancestor first so nearer definitions overwrite it.
+    for cls_def in reversed(lineage):
+        for section in ('attributes', 'slot_usage'):
+            for slot_name, slot_def in (cls_def.get(section) or {}).items():
+                value = _annotation_value(slot_def, 'maxLength')
+                if value is not None:
+                    max_lengths[slot_name] = int(value)
+    return max_lengths
+
+
+def apply_max_lengths(properties, max_lengths):
+    """Set JSON Schema maxLength on each property; on `items` for array properties."""
+    for prop_name, max_length in max_lengths.items():
+        prop_schema = properties.get(prop_name)
+        if not isinstance(prop_schema, dict):
+            continue
+        target = prop_schema.get('items') if isinstance(prop_schema.get('items'), dict) else prop_schema
+        target['maxLength'] = max_length
+
 
 def reorder_properties(properties, property_order):
     """Reorder properties dict based on specified order."""
@@ -192,10 +424,17 @@ def process_schema(raw_schema, cls_name, version=None, schema_yaml_path=None):
     if "required" in deref:
         deref["required"] = [r for r in deref["required"] if r not in ["Filename", "Component"]]
 
+    # Emit annotations.maxLength as JSON Schema maxLength
+    if schema_yaml_path and "properties" in deref:
+        apply_max_lengths(deref["properties"], get_class_max_lengths(schema_yaml_path, cls_name))
+
     # Reorder properties to match YAML order
     if schema_yaml_path and "properties" in deref:
         property_order = get_class_property_order(schema_yaml_path, cls_name)
         deref["properties"] = reorder_properties(deref["properties"], property_order)
+
+    if is_file_based_template(schema_yaml_path, cls_name):
+        exempt_folders(deref)
 
     return deref
 
@@ -275,6 +514,12 @@ def main():
                        dest="class_name",
                        default=None,
                        help="Generate schema for a specific class only (e.g., DataLandscape)")
+    parser.add_argument("--validate-changed-only",
+                       action="store_true",
+                       help=("Validate only schemas whose generated content differs from what "
+                             "was already on disk. Intended for PR CI, where the committed "
+                             "artifacts from main are the baseline. Full rebuilds on main "
+                             "should NOT use this."))
 
     args = parser.parse_args()
     
@@ -291,6 +536,14 @@ def main():
     master = yaml.safe_load(SCHEMA_YAML.read_text())
     classes = master.get("classes", {})
 
+    # Mixins are reusable slot bundles, not templates -- their slots and rules are
+    # already materialized into the classes that use them.  Generating schemas for
+    # them would publish (and eventually register in Synapse) meaningless types.
+    mixins = {name for name, cls in classes.items() if cls and cls.get("mixin")}
+    if mixins:
+        classes = {k: v for k, v in classes.items() if k not in mixins}
+        print(f"⏭️  Skipping {len(mixins)} mixin class(es): {', '.join(sorted(mixins))}")
+
     # Filter to specific class if requested
     if args.class_name:
         if args.class_name not in classes:
@@ -302,59 +555,78 @@ def main():
     else:
         print(f"🔨 Generating JSON schemas for {len(classes)} classes...")
 
-    def _generate_one(cls_name):
-        schema_str = run_cmd([
-            "gen-json-schema",
-            "--top-class", cls_name,
-            "--inline", "--no-metadata", "--not-closed",
-            str(SCHEMA_YAML)
-        ])
-        if not schema_str:
-            return cls_name, False
-        try:
-            raw_schema = json.loads(schema_str)
-            final_schema = process_schema(raw_schema, cls_name, args.version, SCHEMA_YAML)
-            output_file = OUT_DIR / f"{cls_name}.json"
-            output_file.write_text(json.dumps(final_schema, indent=2))
-            return cls_name, True
-        except json.JSONDecodeError:
-            return cls_name, False
-
-    print(f"🔨 Generating {len(classes)} schemas in parallel...")
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        futures = {pool.submit(_generate_one, name): name for name in classes}
+    # Processes, not threads: generation is CPU-bound pure Python, so a thread pool is
+    # serialized by the GIL.  Measured on the 63-class model, thread-based in-process
+    # generation ran 2x slower than the subprocess-per-class approach it replaced;
+    # processes keep the parallelism while still amortizing the schema parse, which each
+    # worker does once in its initializer instead of once per class.
+    workers = min(8, os.cpu_count() or 1, len(classes))
+    print(f"🔨 Generating {len(classes)} schemas across {workers} worker process(es)...")
+    generated, changed = [], []
+    with ProcessPoolExecutor(
+        max_workers=workers,
+        initializer=_worker_init,
+        initargs=(SCHEMA_YAML,),
+    ) as pool:
+        futures = {
+            pool.submit(_worker_generate, name, SCHEMA_YAML, args.version, OUT_DIR): name
+            for name in classes
+        }
         for future in as_completed(futures):
-            cls_name, ok = future.result()
-            status = "✅" if ok else "❌"
-            print(f"  {status} {cls_name}")
-    
-    # Count only the schemas we generated in this run
-    if args.class_name:
-        generated_count = 1 if (OUT_DIR / f"{args.class_name}.json").exists() else 0
-    else:
-        generated_count = len(list(OUT_DIR.glob('*.json')))
+            cls_name, ok, was_changed = future.result()
+            if ok:
+                generated.append(cls_name)
+                if was_changed:
+                    changed.append(cls_name)
+            print(f"  {'✅' if ok else '❌'}{' *' if was_changed else '  '} {cls_name}")
 
-    print(f"✅ Generated {generated_count} JSON schema{'s' if generated_count != 1 else ''}")
+    generated_count = len(generated)
+    failed_to_generate = sorted(set(classes) - set(generated))
+    changed.sort()
+    print(f"✅ Generated {generated_count} JSON schema{'s' if generated_count != 1 else ''}"
+          f" ({len(changed)} changed)")
+
+    # Bail before validation. A class that failed to generate cannot show up as changed,
+    # so it would otherwise sail through --validate-changed-only and report success.
+    if failed_to_generate:
+        print(f"\n❌ {len(failed_to_generate)} class(es) failed to generate: "
+              f"{', '.join(failed_to_generate)}")
+        Path(args.log_file).write_text(
+            "# Schema Validation Report\n\n"
+            f"❌ {len(failed_to_generate)} class(es) failed to generate, so nothing was "
+            "validated\n\n"
+            + "".join(f"- `{name}`\n" for name in failed_to_generate)
+        )
+        exit(1)
 
     if args.skip_validation:
         print("\n⏭️  Skipping validation (--skip-validation flag set)")
         return
 
     # Only validate the schemas we generated in this run
-    if args.class_name:
+    if args.validate_changed_only:
+        schemas_to_validate = [OUT_DIR / f"{name}.json" for name in changed]
+        skipped = generated_count - len(schemas_to_validate)
+        print(f"\n🎯 Validating only changed schemas: {len(schemas_to_validate)} of "
+              f"{generated_count} ({skipped} unchanged, skipped)")
+        if not schemas_to_validate:
+            print("✅ No schema content changed; nothing to validate.")
+    elif args.class_name:
         schemas_to_validate = [OUT_DIR / f"{args.class_name}.json"]
     else:
         schemas_to_validate = sorted(OUT_DIR.glob('*.json'))
 
-    # Initialize Synapse client once for all validations
-    syn = synapseclient.Synapse()
-    auth_token = os.environ.get('SYNAPSE_AUTH_TOKEN')
-    if not auth_token:
-        print("❌ SYNAPSE_AUTH_TOKEN environment variable is required for validation")
-        exit(1)
-    syn.login(authToken=auth_token)
-
-    results_map = validate_schemas(schemas_to_validate, syn)
+    if schemas_to_validate:
+        # Initialize Synapse client once for all validations
+        syn = synapseclient.Synapse()
+        auth_token = os.environ.get('SYNAPSE_AUTH_TOKEN')
+        if not auth_token:
+            print("❌ SYNAPSE_AUTH_TOKEN environment variable is required for validation")
+            exit(1)
+        syn.login(authToken=auth_token)
+        results_map = validate_schemas(schemas_to_validate, syn)
+    else:
+        results_map = {}
 
     # Summary
     passed = sum(results_map.values())
@@ -362,23 +634,34 @@ def main():
 
     print(f"\n🎉 Validation complete: {passed} passed, {failed} failed")
 
-    # Log validation results to markdown file
+    # Log validation results to markdown file.  The list is the schemas that were
+    # actually submitted -- under --validate-changed-only that is the handful whose
+    # content moved, not a wall of green ticks for every schema in the directory.
+    scope = "changed " if args.validate_changed_only else ""
+    if failed:
+        headline = f"❌ {failed} of {len(schemas_to_validate)} {scope}schema(s) failed validation"
+    elif not schemas_to_validate:
+        headline = "✅ No schema content changed"
+    else:
+        headline = f"✅ {passed} {scope}schema(s) validated against Synapse"
+
     log_content = f"""# Schema Validation Report
 
-Generated: {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}
+{headline}
 
-## Summary
-- **Generated schemas:** {generated_count}
-- **Validation passed:** {passed}
-- **Validation failed:** {failed}
+- **Schemas generated:** {generated_count}
+- **Changed:** {len(changed)}
+- **Validated:** {len(schemas_to_validate)}
 
-## Details
+_Generated {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}_
 """
 
-    for json_file in schemas_to_validate:
-        result = results_map.get(json_file, False)
-        status = "✅ PASSED" if result else "❌ FAILED"
-        log_content += f"- `{json_file.name}`: {status}\n"
+    if schemas_to_validate:
+        log_content += "\n## Details\n"
+        for json_file in schemas_to_validate:
+            result = results_map.get(json_file, False)
+            status = "✅ PASSED" if result else "❌ FAILED"
+            log_content += f"- `{json_file.stem}`: {status}\n"
 
     # Write log file
     log_file = Path(args.log_file)

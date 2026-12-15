@@ -1,141 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-mriassaytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "experimentalTimepoint": {}
-        },
-        "required": [
-          "experimentalTimepoint"
-        ]
-      },
-      "then": {
-        "properties": {
-          "timepointUnit": {}
-        },
-        "required": [
-          "timepointUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "platform": {}
-        },
-        "required": [
-          "platform"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "Template for describing MRI data.",
   "properties": {
     "bodySite": {
@@ -321,6 +186,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -454,6 +320,7 @@
         "live imaging",
         "magnetic resonance angiography",
         "magnetic resonance spectroscopy",
+        "micro-CT",
         "optical coherence tomography",
         "optical tomography",
         "phase-contrast microscopy",
@@ -463,6 +330,7 @@
         "spatial transcriptomics",
         "traction force microscopy",
         "transcranial doppler ultrasonography",
+        "transmission electron microscopy",
         "western blot"
       ],
       "title": "assay",
@@ -525,7 +393,7 @@
       "type": "string"
     },
     "fileFormat": {
-      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
       "type": "string",
       "enum": [
         "DICOM",
@@ -542,10 +410,14 @@
         "img",
         "jpg",
         "lif",
+        "lsm",
         "mov",
+        "mp4",
+        "ndpi",
         "nii",
         "ome-tiff",
         "png",
+        "scn",
         "svs",
         "sws",
         "tif",
@@ -553,9 +425,15 @@
         "RCC",
         "csv",
         "excel",
+        "numbers",
         "parquet",
         "tsv",
-        "txt"
+        "txt",
+        "7z",
+        "docker image",
+        "gzip",
+        "tar",
+        "zip"
       ],
       "title": "fileFormat"
     },
@@ -702,6 +580,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -729,6 +608,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -743,8 +623,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -814,6 +696,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -841,6 +724,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -854,10 +738,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -880,7 +767,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -893,10 +782,160 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "MRIAssayTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "experimentalTimepoint": {}
+              },
+              "required": [
+                "experimentalTimepoint"
+              ]
+            },
+            "then": {
+              "properties": {
+                "timepointUnit": {}
+              },
+              "required": [
+                "timepointUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "platform": {}
+              },
+              "required": [
+                "platform"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

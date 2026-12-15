@@ -1,147 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-methylationarraytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "channel": {}
-        },
-        "required": [
-          "channel"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "platform": {},
-          "specimenID": {},
-          "specimenPreparationMethod": {}
-        },
-        "required": [
-          "specimenID",
-          "platform",
-          "specimenPreparationMethod"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "Template for raw data files (idat) from DNA methylation arrays.",
   "properties": {
     "chipID": {
@@ -291,6 +150,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -646,6 +506,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -685,6 +546,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -699,8 +561,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -775,6 +639,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -805,6 +670,7 @@
         "Fresh collected",
         "OCT",
         "RNAlater",
+        "Unknown",
         "Viably frozen",
         "ethanol",
         "formalin-fixed"
@@ -823,6 +689,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -836,10 +703,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -862,7 +732,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -875,10 +747,202 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "MethylationArrayTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "channel": {}
+              },
+              "required": [
+                "channel"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "platform": {},
+                "specimenID": {},
+                "specimenPreparationMethod": {}
+              },
+              "required": [
+                "specimenID",
+                "platform",
+                "specimenPreparationMethod"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "aliquotID": {}
+              },
+              "required": [
+                "aliquotID"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "parentSpecimenID": {}
+              },
+              "required": [
+                "parentSpecimenID"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

@@ -1,161 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-processedalignedreadstemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "workflow": {}
-        },
-        "required": [
-          "workflow"
-        ]
-      },
-      "then": {
-        "properties": {
-          "workflowLink": {}
-        },
-        "required": [
-          "workflowLink"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "genomicReference": {}
-        },
-        "required": [
-          "genomicReference"
-        ]
-      },
-      "then": {
-        "properties": {
-          "genomicReferenceLink": {}
-        },
-        "required": [
-          "genomicReferenceLink"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "genomicReference": {},
-          "specimenID": {}
-        },
-        "required": [
-          "genomicReference",
-          "specimenID"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "Template for describing aligned reads (e.g. BAM/CRAM files) from a sequencing assay. The QC meta are extracted from samtools stats when available and are the same metrics preferred by GDC.",
   "properties": {
     "genomicReference": {
@@ -180,17 +25,17 @@
     },
     "averageInsertSize": {
       "description": "Average insert size as reported by samtools",
-      "type": "string",
+      "type": "number",
       "title": "averageInsertSize"
     },
     "averageReadLength": {
       "description": "Average read length collected from samtools",
-      "type": "string",
+      "type": "number",
       "title": "averageReadLength"
     },
     "averageBaseQuality": {
       "description": "Average base quality collected from samtools",
-      "type": "string",
+      "type": "number",
       "title": "averageBaseQuality"
     },
     "pairsOnDifferentChr": {
@@ -200,7 +45,7 @@
     },
     "readsDuplicatedPercent": {
       "description": "Percent of duplicated reads collected from samtools",
-      "type": "string",
+      "type": "number",
       "title": "readsDuplicatedPercent"
     },
     "readsMappedPercent": {
@@ -210,7 +55,7 @@
     },
     "meanCoverage": {
       "description": "Mean coverage for whole genome sequencing, or mean target coverage for whole exome and targeted sequencing, collected from Picard Tools",
-      "type": "string",
+      "type": "number",
       "title": "meanCoverage"
     },
     "proportionCoverage10x": {
@@ -232,6 +77,16 @@
       "description": "If available, the total number of reads collected from samtools.",
       "type": "integer",
       "title": "totalReads"
+    },
+    "auxiliaryAsset": {
+      "description": "URI to supplemental asset(s), e.g. QC reports or other auxiliary files to support the processing, analysis, or interpretation of the current entity.\n",
+      "type": "string",
+      "title": "auxiliaryAsset"
+    },
+    "specimenID": {
+      "description": "A unique identifier (non-PII) that represents the subspecimen (subsample) from which the data came,  e.g. an ID that distinguishes between different parts of the same parent tumor specimen.\n",
+      "type": "string",
+      "title": "specimenID"
     },
     "workflow": {
       "description": "",
@@ -258,16 +113,6 @@
       "description": "Workflow URL reference",
       "type": "string",
       "title": "workflowLink"
-    },
-    "auxiliaryAsset": {
-      "description": "URI to supplemental asset(s), e.g. QC reports or other auxiliary files to support the processing, analysis, or interpretation of the current entity.\n",
-      "type": "string",
-      "title": "auxiliaryAsset"
-    },
-    "specimenID": {
-      "description": "A unique identifier (non-PII) that represents the subspecimen (subsample) from which the data came,  e.g. an ID that distinguishes between different parts of the same parent tumor specimen.\n",
-      "type": "string",
-      "title": "specimenID"
     },
     "age": {
       "anyOf": [
@@ -391,6 +236,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -733,6 +579,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -760,6 +607,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -774,8 +622,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -812,6 +662,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -839,6 +690,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -852,10 +704,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -878,7 +733,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -891,10 +748,180 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "ProcessedAlignedReadsTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "genomicReference": {}
+              },
+              "required": [
+                "genomicReference"
+              ]
+            },
+            "then": {
+              "properties": {
+                "genomicReferenceLink": {}
+              },
+              "required": [
+                "genomicReferenceLink"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "genomicReference": {},
+                "specimenID": {}
+              },
+              "required": [
+                "genomicReference",
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "workflow": {}
+              },
+              "required": [
+                "workflow"
+              ]
+            },
+            "then": {
+              "properties": {
+                "workflowLink": {}
+              },
+              "required": [
+                "workflowLink"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

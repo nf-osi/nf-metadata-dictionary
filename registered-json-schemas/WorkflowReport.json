@@ -1,46 +1,6 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-workflowreport",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "workflow": {}
-        },
-        "required": [
-          "workflow"
-        ]
-      },
-      "then": {
-        "properties": {
-          "workflowLink": {}
-        },
-        "required": [
-          "workflowLink"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {}
-        },
-        "required": [
-          "assay"
-        ]
-      }
-    }
-  ],
   "description": "Template used for miscellaneous workflow reports and accessory files",
   "properties": {
     "assay": {
@@ -80,7 +40,7 @@
       "title": "workflowLink"
     },
     "fileFormat": {
-      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
       "type": "string",
       "enum": [
         "bai",
@@ -122,6 +82,10 @@
         "tranches",
         "vcf",
         "wiggle",
+        "ab1",
+        "fasta",
+        "scf",
+        "seq",
         "DICOM",
         "NWB",
         "PAR",
@@ -136,10 +100,14 @@
         "img",
         "jpg",
         "lif",
+        "lsm",
         "mov",
+        "mp4",
+        "ndpi",
         "nii",
         "ome-tiff",
         "png",
+        "scn",
         "svs",
         "sws",
         "tif",
@@ -157,11 +125,13 @@
         "RCC",
         "csv",
         "excel",
+        "numbers",
         "parquet",
         "tsv",
         "txt",
         "MATLAB script",
         "Python script",
+        "R markdown",
         "R script",
         "bash script",
         "js",
@@ -188,10 +158,14 @@
         "pdf",
         "powerpoint",
         "MPEG-4",
+        "md5",
+        "ngchm",
         "ab1",
         "abf",
+        "arf",
         "dna",
         "edat3",
+        "eds",
         "fcs",
         "fig",
         "gb",
@@ -200,6 +174,7 @@
         "idx",
         "log",
         "out",
+        "pcrd",
         "psydat",
         "pzfx",
         "raw",
@@ -229,10 +204,65 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "WorkflowReport",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {}
+              },
+              "required": [
+                "assay"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "workflow": {}
+              },
+              "required": [
+                "workflow"
+              ]
+            },
+            "then": {
+              "properties": {
+                "workflowLink": {}
+              },
+              "required": [
+                "workflowLink"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

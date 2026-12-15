@@ -1,134 +1,31 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-flowcytometrytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "platform": {}
-        },
-        "required": [
-          "platform"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "Template for flow cytometry assay",
   "properties": {
     "platform": {
-      "description": "Flow cytometry platforms",
+      "description": "A sequencing platform, microscope, spectroscope/plate reader, or other platform for collecting data. Select from the recommended list when available or enter a custom name.",
+      "type": "string",
       "enum": [
         "Attune Flow Cytometer",
         "BD FACS Calibur",
-        "BD FACSymphony"
+        "BD FACSymphony",
+        "Cytek Aurora",
+        "2D Incucyte",
+        "3D Incucyte",
+        "Caliper",
+        "Malvern Zetasizer",
+        "NanoFCM",
+        "NanoSight",
+        "Not Applicable",
+        "Other Platform",
+        "Roche LightCycler 480",
+        "Scale",
+        "XF24 Extracellular Flux Analyzer",
+        "Zeno Electronic Walkway",
+        "ZetaView"
       ],
-      "title": "platform",
-      "type": "string"
+      "title": "platform"
     },
     "cellType": {
       "description": "A cell type is a distinct morphological or functional form of cell.",
@@ -304,6 +201,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -413,17 +311,27 @@
         "2D AlamarBlue fluorescence",
         "3D microtissue viability",
         "ATPase activity assay",
+        "AlphaScreen",
         "BrdU proliferation assay",
+        "Caspase-Glo 3/7 assay",
+        "CellTiter-Glo assay",
         "ELISA",
         "EdU proliferation assay",
         "FLIPR high-throughput cellular screening",
+        "GTPase activity assay",
         "HPLC",
         "Migration Assay",
+        "NanoBRET",
+        "RealTime-Glo Annexin V assay",
+        "RealTime-Glo MT assay",
         "SDS-PAGE",
         "STR profile",
         "TIDE",
+        "TUNEL assay",
         "TriKinetics activity monitoring",
+        "X-ray crystallography",
         "array",
+        "bio-layer interferometry",
         "blue native PAGE",
         "bone histomorphometry",
         "cAMP-Glo Max Assay",
@@ -433,6 +341,7 @@
         "cell painting",
         "cell permeability assay",
         "cell proliferation",
+        "cell shape analysis",
         "cell viability assay",
         "combination library screen",
         "combination screen",
@@ -474,12 +383,14 @@
         "single molecule drug screen assay",
         "small molecule library screen",
         "sorbitol dehydrogenase activity level assay",
+        "sphere formation assay",
         "split-GFP assay",
         "static histomorphometry",
         "static light scattering",
         "survival",
         "trans-endothelial electrical resistance",
         "twin spot assay",
+        "visual evoked potential",
         "western blot",
         "whole-cell patch clamp"
       ],
@@ -533,13 +444,18 @@
       "type": "string"
     },
     "fileFormat": {
-      "description": "Other specialized file formats",
+      "description": "Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software. For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz. For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.",
+      "type": "string",
       "enum": [
         "MPEG-4",
+        "md5",
+        "ngchm",
         "ab1",
         "abf",
+        "arf",
         "dna",
         "edat3",
+        "eds",
         "fcs",
         "fig",
         "gb",
@@ -548,6 +464,7 @@
         "idx",
         "log",
         "out",
+        "pcrd",
         "psydat",
         "pzfx",
         "raw",
@@ -556,10 +473,35 @@
         "sdf",
         "sif",
         "spk",
-        "svg"
+        "svg",
+        "DICOM",
+        "NWB",
+        "PAR",
+        "REC",
+        "aci",
+        "avi",
+        "bmp",
+        "czi",
+        "dm3",
+        "emf",
+        "hdr",
+        "img",
+        "jpg",
+        "lif",
+        "lsm",
+        "mov",
+        "mp4",
+        "ndpi",
+        "nii",
+        "ome-tiff",
+        "png",
+        "scn",
+        "svs",
+        "sws",
+        "tif",
+        "tom"
       ],
-      "title": "fileFormat",
-      "type": "string"
+      "title": "fileFormat"
     },
     "geneticReagentID": {
       "anyOf": [
@@ -704,6 +646,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -731,6 +674,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -745,8 +689,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -783,6 +729,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -810,6 +757,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -823,10 +771,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -849,7 +800,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -862,10 +815,122 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "FlowCytometryTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }

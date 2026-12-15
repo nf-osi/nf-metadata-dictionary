@@ -12,7 +12,8 @@
         "Public Access"
       ],
       "title": "accessType",
-      "type": "string"
+      "type": "string",
+      "maxLength": 20
     },
     "ageGroup": {
       "description": "Age demographic groups represented in the dataset. Use to indicate which age groups are included in the data.",
@@ -25,20 +26,24 @@
           "Infant"
         ],
         "title": "HumanAgeGroupEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 10
       },
+      "maxItems": 10,
       "type": "array",
       "title": "ageGroup"
     },
     "alternateName": {
       "description": "An altername name that can be used for search and discovery improvement.",
       "type": "string",
-      "title": "alternateName"
+      "title": "alternateName",
+      "maxLength": 100
     },
     "citation": {
       "description": "Academic articles that are recommended by the data provider to be cited in addition to the dataset doi itself.",
       "type": "string",
-      "title": "citation"
+      "title": "citation",
+      "maxLength": 500
     },
     "conditionsOfAccess": {
       "description": "Additional requirements a user may need outside of Data Use Modifiers. This could include additional registration, updating profile information, joining a Synapse Team, or using specific authentication methods like 2FA or RAS. Omit property if not applicable/unknown.",
@@ -48,24 +53,30 @@
     "contributor": {
       "description": "Institution or person responsible for collecting, managing, distributing, or otherwise contributing to the development of the resource. Expects properly formatted name of the organization or person (e.g. \"NF-OSI\" or \"Robert Allaway\"), not an id. See https://datacite-metadata-schema.readthedocs.io/en/4.5/properties/contributor/.",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 10,
       "type": "array",
       "title": "contributor"
     },
     "countryOfOrigin": {
       "description": "Origin of individuals from which data were generated. Omit if not applicable/unknown.",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 60
       },
+      "maxItems": 5,
       "type": "array",
       "title": "countryOfOrigin"
     },
     "creator": {
       "description": "Main researchers involved in producing the data, in priority order. Usually matches the project PI(s) and data lead(s) responsible for conception and initial content creation. For tools this is the manufacturer or developer of the instrument. Expects properly formatted name of the organization or person (e.g. \"NF-OSI\" or \"Robert Allaway\"), not an id. See https://datacite-metadata-schema.readthedocs.io/en/4.5/properties/creator/.",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 10,
       "type": "array",
       "title": "creator"
     },
@@ -112,6 +123,7 @@
           "mask image",
           "masked annotated somatic mutation",
           "mass spectrometry data",
+          "maximum tolerated dose",
           "metabolomics",
           "molecular property",
           "morphology parameter",
@@ -141,8 +153,10 @@
           "weight"
         ],
         "title": "Data",
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 10,
       "type": "array",
       "title": "dataType"
     },
@@ -151,33 +165,35 @@
       "items": {
         "description": "",
         "enum": [
-          "Clinical Care Use",
-          "Collaboration Required",
-          "Disease Specific Research",
-          "Ethics Approval Required",
-          "General Research Use",
-          "Genetic Studies Only",
-          "Geographical Restriction",
-          "Health or Medical or Biomedical Research",
-          "Institution Specific Restriction",
-          "No General Methods Research",
-          "No Restriction",
-          "Non-Commercial Use Only",
-          "Not-for-Profit Non-Commercial Use Only",
-          "Not-for-Profit Organisation Use Only",
-          "Population Origins or Ancestry Research Only",
-          "Population Origins or Ancestry Research Prohibited",
-          "Project Specific Restriction",
-          "Publication Moratorium",
-          "Publication Required",
-          "Research Specific Restrictions",
-          "Return to Database or Resource",
-          "Time Limit on Use",
-          "User Specific Restriction"
+          "DUO:0000043",
+          "DUO:0000020",
+          "DUO:0000007",
+          "DUO:0000021",
+          "DUO:0000042",
+          "DUO:0000016",
+          "DUO:0000022",
+          "DUO:0000006",
+          "DUO:0000028",
+          "DUO:0000015",
+          "DUO:0000004",
+          "DUO:0000046",
+          "DUO:0000018",
+          "DUO:0000045",
+          "DUO:0000011",
+          "DUO:0000044",
+          "DUO:0000027",
+          "DUO:0000024",
+          "DUO:0000019",
+          "DUO:0000012",
+          "DUO:0000029",
+          "DUO:0000025",
+          "DUO:0000026"
         ],
         "title": "DuoEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 40
       },
+      "maxItems": 3,
       "type": "array",
       "title": "dataUseModifiers"
     },
@@ -189,7 +205,8 @@
     "description": {
       "description": "Blurb for the dataset; should be no more than 500 characters.",
       "type": "string",
-      "title": "description"
+      "title": "description",
+      "maxLength": 500
     },
     "diseaseFocus": {
       "items": {
@@ -205,21 +222,31 @@
           "Schwannomatosis-NOS"
         ],
         "title": "DiseaseFocusEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 5,
       "type": "array",
       "title": "diseaseFocus"
     },
     "doi": {
       "description": "The Digital Object Identifier (DOI) of the dataset (if one has been created), used for citation and persistent identification.",
-      "pattern": "^10\\\\.\\\\d{4,9}/[-._;()/:A-Z0-9]+$",
+      "pattern": "^10\\.\\d{4,9}/[-._;()/:A-Za-z0-9]+$",
       "type": "string",
-      "title": "doi"
+      "title": "doi",
+      "maxLength": 50
     },
     "externalRepositoryUri": {
       "description": "Reference to dataset in an external repository using CURIE-style format, e.g. zenodo:12345678.",
       "type": "string",
-      "title": "externalRepositoryUri"
+      "title": "externalRepositoryUri",
+      "maxLength": 60
+    },
+    "externalUrl": {
+      "description": "URL the dataset card links users to for external-access datasets (a repository landing page, record, or DOI). Display/link target only; optional for other hosting types.",
+      "type": "string",
+      "title": "externalUrl",
+      "maxLength": 1000
     },
     "funder": {
       "items": {
@@ -233,24 +260,36 @@
           "Other"
         ],
         "title": "FundingAgencyEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 10,
       "type": "array",
       "title": "funder"
     },
+    "hosting": {
+      "description": "Where a dataset's files physically live and whether they are downloadable through Synapse. This is distinct from access type (permission). Blank/absent is semantically \"synapse\".",
+      "enum": [
+        "synapse",
+        "external-cloud",
+        "external-download",
+        "external-access",
+        "mixed",
+        "unavailable"
+      ],
+      "title": "hosting",
+      "type": "string",
+      "maxLength": 50
+    },
     "includedInDataCatalog": {
-      "description": "Link(s) to known data catalog(s) the dataset is included in.",
-      "items": {
-        "description": "",
-        "enum": [
-          "https://nf.synapse.org/Explore/Datasets",
-          "https://www.synapse.org/DataCatalog:0"
-        ],
-        "title": "DataCatalogEnum",
-        "type": "string"
-      },
-      "type": "array",
-      "title": "includedInDataCatalog"
+      "description": "",
+      "enum": [
+        "https://nf.synapse.org/Explore/Datasets",
+        "https://www.synapse.org/DataCatalog:0"
+      ],
+      "title": "includedInDataCatalog",
+      "type": "string",
+      "maxLength": 50
     },
     "individualCount": {
       "description": "Number of unique individuals included in the dataset (whether as individual-level or as aggregate data). Omit if not applicable/unknown.",
@@ -260,8 +299,10 @@
     "keywords": {
       "description": "Typically between 1 to 5 informative terms or phrases that help users find the dataset.",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 60
       },
+      "maxItems": 18,
       "type": "array",
       "title": "keywords"
     },
@@ -316,37 +357,62 @@
         "UNKNOWN"
       ],
       "title": "license",
-      "type": "string"
+      "type": "string",
+      "maxLength": 50
     },
     "manifestation": {
-      "description": "Refers to the phenotype(s) studied in the dataset. Omit if not applicable.",
+      "description": "Refers to the phenotype(s) studied in the dataset. Omit if not applicable. Neoplasm values are intended to be populated by rolling up the distinct file-level tumorType annotations of the dataset's member files, so they use the same label strings as the Tumor enum. Use the canonical spellings \"Malignant Peripheral Nerve Sheath Tumor\", \"ANNUBP\", \"Juvenile Myelomonocytic Leukemia\" and \"Spinal Meningioma\".",
       "items": {
-        "description": "",
+        "description": "Phenotype(s) studied, used as the dataset- and study-level facet vocabulary for the NF Data Portal.",
         "enum": [
+          "ANNUBP",
+          "Anaplastic Astrocytoma",
+          "Atypical MPNST",
           "Atypical Neurofibroma",
-          "Atypical Neurofibromatous Neoplasm with Uncertain Biologic Potential (ANNUBP)",
+          "Atypical Pilocytic Astrocytoma",
           "Behavioral",
           "Breast Cancer",
           "Cognition",
           "Cutaneous Neurofibroma",
+          "Diffuse Astrocytoma",
+          "Diffuse Infiltrating Neurofibroma",
+          "Fibromatosis",
+          "Glioblastoma",
           "Glioma",
+          "Hearing Loss",
           "High-Grade Glioma",
-          "Juvenile Myelomonocytic Leukemia (JMML)",
+          "Hybrid Nerve Sheath Tumor",
+          "Juvenile Myelomonocytic Leukemia",
           "Low-Grade Glioma",
-          "Malignant Peripheral Nerve Sheath Tumor (MPNST)",
+          "Malignant Peripheral Nerve Sheath Tumor",
+          "Manifestation Agnostic",
           "Melanoma",
           "Memory",
           "Meningioma",
+          "Neurofibroma",
+          "Nodular Neurofibroma",
+          "Optic Pathway Glioma",
           "Pain",
+          "Pheochromocytoma",
+          "Pilocytic Astrocytoma",
+          "Pilomyxoid Astrocytoma",
+          "Pleomorphic Xanthoastrocytoma",
           "Plexiform Neurofibroma",
           "Quality of Life",
+          "Recurrent MPNST",
+          "Sarcoma",
           "Schwannoma",
-          "Spinal Meningioma (SMN)",
+          "Spinal Meningioma",
+          "Subcutaneous Neurofibroma",
+          "Synovial Sarcoma",
+          "Vestibular Schwannoma",
           "Vision Loss"
         ],
         "title": "ManifestationEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 80
       },
+      "maxItems": 10,
       "type": "array",
       "title": "manifestation"
     },
@@ -416,6 +482,7 @@
           "live imaging",
           "magnetic resonance angiography",
           "magnetic resonance spectroscopy",
+          "micro-CT",
           "optical coherence tomography",
           "optical tomography",
           "phase-contrast microscopy",
@@ -425,6 +492,7 @@
           "spatial transcriptomics",
           "traction force microscopy",
           "transcranial doppler ultrasonography",
+          "transmission electron microscopy",
           "western blot",
           "FIA-MSMS",
           "FTIR spectroscopy",
@@ -473,6 +541,7 @@
           "grip strength",
           "grooming behavior assay",
           "hand-held dynamometry",
+          "mechanical conflict-avoidance assay",
           "metabolic screening",
           "n-back task",
           "neuropsychological assessment",
@@ -488,23 +557,34 @@
           "scale",
           "six-minute walk test",
           "survival",
+          "visual evoked potential",
           "weight",
           "word recognition score",
           "2D AlamarBlue absorbance",
           "2D AlamarBlue fluorescence",
           "3D microtissue viability",
           "ATPase activity assay",
+          "AlphaScreen",
           "BrdU proliferation assay",
+          "Caspase-Glo 3/7 assay",
+          "CellTiter-Glo assay",
           "ELISA",
           "EdU proliferation assay",
           "FLIPR high-throughput cellular screening",
+          "GTPase activity assay",
           "HPLC",
           "Migration Assay",
+          "NanoBRET",
+          "RealTime-Glo Annexin V assay",
+          "RealTime-Glo MT assay",
           "SDS-PAGE",
           "STR profile",
           "TIDE",
+          "TUNEL assay",
           "TriKinetics activity monitoring",
+          "X-ray crystallography",
           "array",
+          "bio-layer interferometry",
           "blue native PAGE",
           "bone histomorphometry",
           "cAMP-Glo Max Assay",
@@ -514,6 +594,7 @@
           "cell painting",
           "cell permeability assay",
           "cell proliferation",
+          "cell shape analysis",
           "cell viability assay",
           "combination library screen",
           "combination screen",
@@ -555,12 +636,14 @@
           "single molecule drug screen assay",
           "small molecule library screen",
           "sorbitol dehydrogenase activity level assay",
+          "sphere formation assay",
           "split-GFP assay",
           "static histomorphometry",
           "static light scattering",
           "survival",
           "trans-endothelial electrical resistance",
           "twin spot assay",
+          "visual evoked potential",
           "western blot",
           "whole-cell patch clamp",
           "combination library screen",
@@ -568,10 +651,18 @@
           "single molecule drug screen assay",
           "small molecule library screen"
         ],
-        "description": "Sequencing-based assays including RNA-seq, DNA-seq, and related methods"
+        "description": "Sequencing-based assays including RNA-seq, DNA-seq, and related methods",
+        "maxLength": 100
       },
+      "maxItems": 10,
       "type": "array",
       "title": "measurementTechnique"
+    },
+    "repository": {
+      "description": "Human-readable name of the external repository shown in the data portal card label/tooltip (e.g. \"GEO\", \"ENA\", \"figshare\", \"Zenodo\", \"dbGaP\", \"EGA\", \"LONI\"). Display label only; does not change behavior. Relevant for external-download, external-access, and mixed hosting.",
+      "type": "string",
+      "title": "repository",
+      "maxLength": 100
     },
     "series": {
       "description": "",
@@ -580,13 +671,15 @@
         "None"
       ],
       "title": "series",
-      "type": "string"
+      "type": "string",
+      "maxLength": 50
     },
     "species": {
       "description": "Species of the organism(s) from which the data were generated. Omit property if not applicable, such as for data like compounds or other non-biological data.",
       "items": {
         "description": "",
         "enum": [
+          "Callithrix jacchus",
           "Danio rerio",
           "Drosophila melanogaster",
           "Gallus gallus",
@@ -601,8 +694,10 @@
           "Sus scrofa"
         ],
         "title": "SpeciesEnum",
-        "type": "string"
+        "type": "string",
+        "maxLength": 25
       },
+      "maxItems": 5,
       "type": "array",
       "title": "species"
     },
@@ -619,20 +714,25 @@
     "subject": {
       "description": "Applicable subject term(s) for dataset cataloging; use the Library of Congress Subject Headings (LCSH) scheme.",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 48
       },
+      "maxItems": 9,
       "type": "array",
       "title": "subject"
     },
     "title": {
       "type": "string",
-      "title": "title"
+      "title": "title",
+      "maxLength": 150
     },
     "visualizeDataOn": {
       "description": "Link(s) to where data may be visualized in a separate application. Omit property if not applicable/unknown.",
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 50
       },
+      "maxItems": 100,
       "type": "array",
       "title": "visualizeDataOn"
     },

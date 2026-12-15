@@ -61,8 +61,6 @@ slots:
     title: Acknowledgement Statements
     required: false
   age:
-    annotations:
-      requiresDependency: ageUnit
     description: >-
       Age of the individual. Use with `ageUnit`. IMPORTANT: For human data,
       HIPAA requires masking ages >= 90; use the `AgeMask` value ">= 90"
@@ -83,8 +81,6 @@ slots:
     title: Age Group
     required: false
   aliquotID:
-    annotations:
-      requiresDependency: specimenID
     description: A unique identifier (non-PII) that represents the aliquots used for e.g. replicate runs. This is linked to the specimenID.
     title: Aliquot ID
     required: false
@@ -144,15 +140,25 @@ slots:
     required: false
   averageBaseQuality:
     description: Average base quality collected from samtools
+    range: float
     title: Average Base Quality
     required: false
   averageInsertSize:
     description: Average insert size as reported by samtools
+    range: float
     title: Average Insert Size
     required: false
   averageReadLength:
     description: Average read length collected from samtools
+    range: float
     title: Average Read Length
+    required: false
+  awardID:
+    description: The funder's identifier for the award or grant that funds the entity, as the funder records it (e.g. the ProposalCentral Grant ID "2026-01-006" for CTF and NTAP, or the GFF award number "525002"). For ProposalCentral awards, take the value from the Crossref grant record's `award` field for the grantDOI, not from the numbers in the DOI string. One value per award.
+    in_subset:
+    - portal
+    range: string
+    title: Award ID
     required: false
   batchID:
     description: Batch identifier, can be used in any context where added batch information is helpful, such as different sequencing runs or collection times.
@@ -189,15 +195,7 @@ slots:
     description: 'One of the either four or two active regions where tissue can be placed on a Visium slide. Each area is intended to contain only one tissue sample.  Slide areas are named consecutively from top to bottom:  A1, B1, C1, D1 for Visium slides with 6.5 mm Capture Area and A, B for CytAssist slides with 11 mm Capture Area.  Both CytAssist slides with 6.5 mm Capture Area and Gateway Slides contain only two slide areas, A1 and D1.
 
       '
-    enum_range:
-    - A
-    - B
-    - C
-    - D
-    - A1
-    - B1
-    - C1
-    - D1
+    range: CaptureAreaEnum
     title: Capture Area
     required: false
   cellID:
@@ -205,8 +203,6 @@ slots:
     title: Cell ID
     required: false
   cellType:
-    annotations:
-      validationRules: list like
     description: A cell type is a distinct morphological or functional form of cell.
     range: Cell
     multivalued: true
@@ -250,9 +246,19 @@ slots:
     required: false
     title: Comments
   compoundDose:
-    annotations:
-      requiresDependency: compoundDoseUnit
-    description: A dose quantity for the treatment compound. To be used with compoundDoseUnit.
+    description: >-
+      A dose quantity for the treatment compound. Use "Not Applicable" only
+      when no compound dose applies to the described data, such as a true blank
+      or calibration artifact or a genetic or physical intervention that does
+      not involve a compound.
+      Vehicle controls (for example, DMSO) are compound exposures: record the
+      vehicle in compoundName and its concentration in compoundDose and
+      compoundDoseUnit. Use "Not Available" when a dose was not recorded, and
+      "Multiple Doses" when the data covers doses that cannot be represented by
+      one value. Numeric doses should be accompanied by compoundDoseUnit.
+    any_of:
+    - range: float
+    - range: CompoundDoseCategoryEnum
     title: Compound Dose
     required: false
   compoundDoseUnit:
@@ -263,10 +269,17 @@ slots:
     description: "Common name for a compound, e.g. \"Selumetinib\" (https://pubchem.ncbi.nlm.nih.gov/compound/10127622)"
     title: Compound Name
     required: false
+  compoundChemblID:
+    description: >-
+      ChEMBL identifier(s) for the compound(s) named in compoundName, written as
+      a CURIE, e.g. "chembl:CHEMBL1614701" for Selumetinib. Provide multiple
+      values for combination treatments.
+    title: Compound ChEMBL ID
+    range: string
+    multivalued: true
+    pattern: '^chembl:CHEMBL\d+$'
+    required: false
   concentrationMaterial:
-    annotations:
-      requiresDependency: concentrationMaterialUnit
-      validationRules: num
     description: Numeric value for concentration of the material
     range: float
     title: Concentration Material
@@ -277,9 +290,8 @@ slots:
     title: Concentration Material Unit
     required: false
   concentrationNaCl:
-    annotations:
-      requiresDependency: concentrationNaClUnit
     description: Numeric value for NaCl concentration
+    range: float
     title: Concentration Na Cl
     required: false
   concentrationNaClUnit:
@@ -312,7 +324,8 @@ slots:
     range: string
     title: Contributor
     required: false
-    see_also: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#contributor
+    see_also:
+    - https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#contributor
   createdBy:
     description: Refers to the user who created the resource.
     in_subset:
@@ -334,14 +347,16 @@ slots:
     range: string
     title: Creator
     required: true
-    see_also: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#creator
+    see_also:
+    - https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#creator
   currentVersion:
     description: (Versionable entities only) The current version number of the resource.
     in_subset:
     - Synapse
     title: Current Version
     required: false
-    see_also: https://www.w3.org/TR/vocab-dcat-3/#Property:resource_version
+    see_also:
+    - https://www.w3.org/TR/vocab-dcat-3/#Property:resource_version
   cytassistSample:
     description: Whether the 10x Genomics CytAssist instrument was used for sample preparation in the spatial transcriptomics experiment.
     enum_range:
@@ -351,10 +366,7 @@ slots:
     required: false
   dataCollectionMode:
     description: Mode of data collection in tandem MS assays. Either DDA (data-dependent acquisition) or DIA (data-independent) acquisition.
-    enum_range:
-    - DDA
-    - DIA
-    - Other
+    range: DataCollectionModeEnum
     title: Data Collection Mode
     required: true
   dataFileHandleId:
@@ -376,8 +388,6 @@ slots:
     title: Data Subtype
     required: true
   dataType:
-    annotations:
-      requiresDependency: dataSubtype
     any_of:
     - range: Data
     - range: MetadataEnum
@@ -465,11 +475,7 @@ slots:
     required: false
   epidemiologyMetric:
     description: Common metrics used in epidemiology studies.
-    enum_range:
-    - Standardized Incidence Ratio
-    - Incidence Rate
-    - Mortality Rate
-    - Standardized Mortality Ratio
+    range: EpidemiologyMetricEnum
     title: Epidemiology Metric
     required: true
   etag:
@@ -494,9 +500,6 @@ slots:
     title: Experimental Factor
     required: false
   experimentalTimepoint:
-    annotations:
-      requiresDependency: timepointUnit
-      validationRules: num
     description: The numeric value indicating the time elapsed from the beginning of the experiment at which the specimen was collected. Use in tandem with timePointUnit
     range: float
     title: Experimental Timepoint
@@ -520,9 +523,12 @@ slots:
     title: File Count
     required: false
   fileFormat:
-    description: Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software
+    description: Defined format of the data file, typically corresponding to extension, but sometimes indicating more general group of files produced by the same tool or software.
+      For a single compressed file (gzip, bgzip, bz2, xz), use the format of the content, e.g. tsv for x.tsv.gz and fastq for x.fastq.gz.
+      For a multi-file archive (zip, tar, tar.gz), use the archive format, e.g. zip for x.zip and tar for x.tar.gz.
     any_of:
     - range: SequencingFileFormatEnum
+    - range: SangerSequencingFileFormatEnum
     - range: ImagingFileFormatEnum
     - range: ArrayFileFormatEnum
     - range: MassSpecFileFormatEnum
@@ -554,18 +560,14 @@ slots:
     required: false
   genePerturbationType:
     description: Specific way in which a single gene was perturbed in a sample
-    range: GenePerturbationTechnologyEnum
+    range: GenePerturbationEnum
     title: Gene Perturbation Type
     required: false
   genePerturbed:
-    annotations:
-      requiresDependency: genePerturbationType,genePerturbationTechnology
     description: The HUGO gene symbol for the gene that is perturbed.
     title: Gene Perturbed
     required: false
   genomicReference:
-    annotations:
-      requiresDependency: genomicReferenceLink
     description: Version of genome reference used for alignment in processing workflow
     range: GenomicReferenceEnum
     notes:
@@ -635,16 +637,10 @@ slots:
     required: false
   immersion:
     description: Immersion medium
-    enum_range:
-    - air
-    - oil
-    - water
-    - other
+    range: ImmersionEnum
     title: Immersion
     required: false
   individualID:
-    annotations:
-      validationRules: list like
     description: A unique identifier (non-PII) that represents the individual from which the data came. This could be a patient or animal ID.
     multivalued: true
     title: Individual ID
@@ -683,6 +679,7 @@ slots:
     required: false
   isFilteredReads:
     description: Whether the reads in the processed result has been filtered by adding a 'PASS' filter or other filters as determined by the data generator
+    range: BooleanEnum
     title: Is Filtered Reads
     required: false
   isMultiIndividual:
@@ -792,8 +789,6 @@ slots:
     required: false
     title: Learning disability
   lensAperture:
-    annotations:
-      validationRules: num
     description: Numerical aperture of the lens. Floating point value > 0.
     range: float
     title: Lens Aperture
@@ -824,8 +819,6 @@ slots:
     title: Library Preparation Method
     required: true
   libraryPCRCycles:
-    annotations:
-      validationRules: int
     description: The number of PCR cycles used during the construction of a sequencing library. Important for genomics data generated from cell-free DNA.
     range: integer
     required: false
@@ -871,6 +864,7 @@ slots:
     required: false
   meanCoverage:
     description: Mean coverage for whole genome sequencing, or mean target coverage for whole exome and targeted sequencing, collected from Picard Tools
+    range: float
     title: Mean Coverage
     required: false
   meningioma:
@@ -879,8 +873,6 @@ slots:
     required: false
     title: Meningioma
   modelSystemName:
-    annotations:
-      validationRules: list like
     any_of:
     - range: CellLineModel
     - range: CellLineModelManual
@@ -902,15 +894,10 @@ slots:
     description: Sex of the individual animal model used in the experiment. Distinct from donor sex.
     required: false
   modelAge:
-    annotations:
-      requiresDependency: modelAgeUnit
-      validationRules: num
     description: Age of the individual animal model at time of experiment. Distinct from donor age. Use with modelAgeUnit.
     range: float
     required: false
   modelAgeUnit:
-    annotations:
-      requiresDependency: modelAge
     description: Time unit for modelAge (e.g., weeks for mice). Required when modelAge is specified.
     range: TimeUnit
     required: false
@@ -933,6 +920,7 @@ slots:
   nf1Genotype:
     any_of:
     - range: Genotype
+    - range: NF1GenotypeEnum
     - range: UnknownEnum
     description: Genotype of NF1 gene in the biospecimen from which the data were derived, if known.
     title: NF1 Genotype
@@ -963,8 +951,6 @@ slots:
     title: NF2 Genotype
     required: false
   nominalMagnification:
-    annotations:
-      validationRules: num
     description: magnification of the lens as specified by the manufacturer - i.e. '60' is a 60X lens.
     range: float
     title: Nominal Magnification
@@ -1014,8 +1000,6 @@ slots:
     required: false
     title: Other tumors
   pH:
-    annotations:
-      validationRules: num
     description: Numeric value for pH (range 0-14)
     range: float
     title: pH
@@ -1025,8 +1009,6 @@ slots:
     range: PainEnum
     title: Pain status
   pairsOnDifferentChr:
-    annotations:
-      validationRules: int
     description: Pairs on different chromosomes collected from samtools
     range: integer
     title: Pairs On Different Chr
@@ -1036,8 +1018,6 @@ slots:
     title: Parent ID
     required: false
   parentSpecimenID:
-    annotations:
-      requiresDependency: specimenID
     description: 'A unique identifier (non-PII) that represents the parent specimen (sample) from which the data came from, e.g. the single parent tumor that was subsectioned into several samples.  The parentSpecimenID can be the same as specimenID when there is no subsectioning.
 
       '
@@ -1045,19 +1025,7 @@ slots:
     required: false
   peakCallingAlgorithm:
     description: A list of commonly used peak-calling algorithms for ChIP-Seq data analysis.
-    enum_range:
-    - MACS2
-    - SICER
-    - HOMER
-    - Genrich
-    - PeakRanger
-    - SEACR
-    - GEM
-    - MUSIC
-    - BroadPeak
-    - SWEMBL
-    - FSeq
-    - ZINBA
+    range: PeakCallingAlgorithmEnum
     title: Peak Calling Algorithm
     required: false
   peripheralNeuropathy:
@@ -1084,6 +1052,7 @@ slots:
     description: A sequencing platform, microscope, spectroscope/plate reader, or other platform for collecting data. Select from the recommended list when available or enter a custom name.
     any_of:
     - range: SequencingPlatformEnum
+    - range: SangerSequencingPlatformEnum
     - range: ArrayPlatformEnum
     - range: MicroscopyImagingPlatformEnum
     - range: MRIPlatformEnum
@@ -1106,44 +1075,20 @@ slots:
     required: false
   programmingLanguage:
     description: A computer programming language
-    enum_range:
-    - Python
-    - R
-    - MATLAB
-    - Java
-    - C
-    - C++
-    - C#
-    - Javascript
-    - bash
+    range: ProgrammingLanguageEnum
     title: Programming Language
     required: false
   progressReportNumber:
-    description: 'Indicates milestone the  data is associated with. Currently only required for projects funded by NTAP, GFF, and NFRI. For GFF studies, this is the ‘progress report’ timeline. Example: if submitting data for the 6-month milestone report for NTAP, progressReportNumber=1.  Also if submitting data associated with first milestone, progressReportNumber =1'
-    enum_range:
-    - '1'
-    - '2'
-    - '3'
-    - '4'
-    - '5'
-    - '6'
-    - '7'
-    - '8'
-    - '9'
-    - '10'
-    - Not Applicable
+    description: 'Indicates milestone the  data is associated with. Currently only required for projects funded by NTAP, GFF, and NFRI. For GFF studies, this is the ‘progress report’ timeline. Example: if submitting data for the 6-month milestone report for NTAP, progressReportNumber=1.  Also if submitting data associated with first milestone, progressReportNumber =1. Leave blank when not applicable.'
+    range: integer
     title: Progress Report Number
     required: false
   proportionCoverage10x:
-    annotations:
-      validationRules: num
     description: Proportion of all reference bases for whole genome sequencing, or targeted bases for whole exome and targeted sequencing, that achieves 10X or greater coverage from Picard Tools
     range: float
     title: Proportion Coverage 10x
     required: false
   proportionCoverage30x:
-    annotations:
-      validationRules: num
     description: Proportion of all reference bases for whole genome sequencing, or targeted bases for whole exome and targeted sequencing, that achieves 30X or greater coverage from Picard Tools
     range: float
     title: Proportion Coverage 30x
@@ -1192,29 +1137,24 @@ slots:
     range: string
     title: Publisher
     required: false
-    see_also: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#http://purl.org/dc/terms/publisher
+    see_also:
+    - https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#http://purl.org/dc/terms/publisher
   radiationAtAnyTime:
     description: Type of radiation received at any time for glioma treatment.
     range: RadiationTypeEnum
     required: false
     title: Radiation at any time
   readDepth:
-    annotations:
-      validationRules: int
     description: If available, the coverage statistic as output from bedtools coverage or samtools stats.
     range: integer
     title: Read Depth
     required: false
   readLength:
-    annotations:
-      validationRules: int
     description: Number of base pairs (bp) sequenced for a read
     range: integer
     title: Read Length
     required: false
   readPair:
-    annotations:
-      validationRules: inRange 1 2
     description: The read of origin, Read 1 or Read 2
     range: integer
     minimum_value: 1
@@ -1235,23 +1175,17 @@ slots:
     required: false
   readsDuplicatedPercent:
     description: Percent of duplicated reads collected from samtools
+    range: float
     title: Reads Duplicated Percent
     required: false
   readsMappedPercent:
-    annotations:
-      validationRules: num
     description: Percent of mapped reads collected from samtools
     range: float
     title: Reads Mapped Percent
     required: false
   recordingSource:
     description: Source of electrophysiology recording.
-    enum_range:
-    - electrode
-    - tetrode
-    - shank
-    - Utah array
-    - other electrode array
+    range: RecordingSourceEnum
     title: Recording Source
     required: false
   referenceSequence:
@@ -1324,7 +1258,8 @@ slots:
     range: string
     title: Series
     required: false
-    see_also: http://www.w3.org/ns/dcat#inSeries
+    see_also:
+    - http://www.w3.org/ns/dcat#inSeries
   sex:
     any_of:
     - range: SexEnum
@@ -1345,11 +1280,7 @@ slots:
     required: false
   slideVersion:
     description: Version of imaging slide used. Slide version is critical for the analysis of the sequencing data as different slides have different capture area layouts.
-    enum_range:
-    - V1
-    - V2
-    - V3
-    - V4
+    range: SlideVersionEnum
     title: Slide Version
     required: false
   sourceName:
@@ -1465,7 +1396,8 @@ slots:
     title: Target Capture Kit ID
     required: false
   targetDepth:
-    description: The targeted read depth prior to sequencing.
+    description: The targeted read depth prior to sequencing, e.g. 30x.
+    range: string
     title: Target Depth
     required: false
   timepointUnit:
@@ -1479,10 +1411,9 @@ slots:
     - portal
     range: string
     required: true
-    see_also: https://www.w3.org/TR/vocab-dcat-3/#Property:resource_title
+    see_also:
+    - https://www.w3.org/TR/vocab-dcat-3/#Property:resource_title
   totalReads:
-    annotations:
-      validationRules: int
     description: If available, the total number of reads collected from samtools.
     range: integer
     title: Total Reads
@@ -1500,8 +1431,6 @@ slots:
     title: Transplantation Recipient Tissue
     required: false
   transplantationType:
-    annotations:
-      requiresDependency: transplantationRecipientSpecies,transplantationRecipientTissue
     description: Type of transplantation involved in the experiment, derived from MESH
     range: TransplantationType
     title: Transplantation Type
@@ -1552,8 +1481,6 @@ slots:
     range: VitalStatusEnum
     title: Vital status
   workflow:
-    annotations:
-      requiresDependency: workflowLink
     description: Name and version of the workflow used to generate/analyze the data
     range: WorkflowEnum
     title: Workflow
@@ -1563,9 +1490,6 @@ slots:
     title: Workflow Link
     required: false
   workingDistance:
-    annotations:
-      requiresDependency: workingDistanceUnit
-      validationRules: num
     description: Working distance of the lens expressed as a floating point number > 0.
     range: float
     title: Working Distance
@@ -1576,8 +1500,6 @@ slots:
     title: Working Distance Unit
     required: false
   yearProcessed:
-    annotations:
-      validationRules: int
     description: "Year in which the resource was processed/derived, if applicable.  This is only required for data processed by NF-OSI for tracking purposes, optional for community-contributed datasets. \n"
     in_subset:
     - portal
@@ -1587,8 +1509,6 @@ slots:
     title: Year Processed
     required: false
   yearPublished:
-    annotations:
-      validationRules: int
     description: Year in which the resource was published/generally made available.
     in_subset:
     - portal

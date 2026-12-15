@@ -14,6 +14,7 @@ classes:
         - cell competition
         - cell count
         - cell proliferation
+        - cell shape analysis
         - cell viability assay # viability measured by non-plate-based method
         - complex II enzyme activity assay
         - BrdU proliferation assay
@@ -21,83 +22,23 @@ classes:
         - focus forming assay
         - in vivo tumor growth
         - in vitro tumorigenesis
+        - sphere formation assay
+        - TUNEL assay
       dataGranularity: specimen-level
     description: 'Data that characterizes cell/tissue morphology or physiology often
       in the context of different experimental conditions'
     is_a: BiologicalAssayDataTemplate
+    mixins:
+    - SpecimenLineage
+    - GenePerturbation
+    - TimedObservation
+    - CompoundTreatment
     slots:
-    - parentSpecimenID
-    - specimenID
-    - aliquotID
     - modelSystemName
     - experimentalFactor
     - experimentalCondition
-    - experimentalTimepoint
-    - timepointUnit
-    - compoundName
-    - compoundDose
-    - compoundDoseUnit
-    - genePerturbed
-    - genePerturbationType
-    - genePerturbationTechnology
     - comments
     rules:
-    - description: If experimentalTimepoint is provided, timepointUnit must be provided
-      preconditions:
-        slot_conditions:
-          experimentalTimepoint:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          timepointUnit:
-            value_presence: PRESENT
-    - description: If compoundDose is provided, compoundDoseUnit must be provided
-      preconditions:
-        slot_conditions:
-          compoundDose:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          compoundDoseUnit:
-            value_presence: PRESENT
-    - description: If genePerturbed is provided, genePerturbationType must be provided
-      preconditions:
-        slot_conditions:
-          genePerturbed:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          genePerturbationType:
-            value_presence: PRESENT
-    - description: If genePerturbed is provided, genePerturbationTechnology must be
-        provided
-      preconditions:
-        slot_conditions:
-          genePerturbed:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          genePerturbationTechnology:
-            value_presence: PRESENT
-    - description: If aliquotID is provided, specimenID must be provided
-      preconditions:
-        slot_conditions:
-          aliquotID:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          specimenID:
-            value_presence: PRESENT
-    - description: If parentSpecimenID is provided, specimenID must be provided
-      preconditions:
-        slot_conditions:
-          parentSpecimenID:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          specimenID:
-            value_presence: PRESENT
-
     - description: 'Relaxed conditional validation (issue #825): the listed fields
         are required only for experimentalData. Auxiliary co-located files (manifest,
         metadata, report, workflow report, tool, result, weblink, protocol) are exempt.'
@@ -136,23 +77,15 @@ classes:
         range: CellBasedAssayEnum
         ifabsent: string(flow cytometry)
       platform:
-        range: FlowCytometryPlatformEnum
+        any_of:
+        - range: FlowCytometryPlatformEnum
+        - range: OtherPlatformEnum
         required: false
       fileFormat:
-        range: OtherFileFormatEnum
+        any_of:
+        - range: OtherFileFormatEnum
+        - range: ImagingFileFormatEnum
 
-    rules:
-    - description: 'Relaxed conditional validation (issue #825): the listed fields
-        are required only for experimentalData. Auxiliary co-located files (manifest,
-        metadata, report, workflow report, tool, result, weblink, protocol) are exempt.'
-      preconditions:
-        slot_conditions:
-          resourceType:
-            equals_string: experimentalData
-      postconditions:
-        slot_conditions:
-          platform:
-            value_presence: PRESENT
   ElectrophysiologyAssayTemplate:
     annotations:
       templateUsage: common
@@ -168,13 +101,13 @@ classes:
       dataGranularity: specimen-level
     description: Template for raw electrophysiology data (electrical recordings).
     is_a: BiologicalAssayDataTemplate
+    mixins:
+    - TimedObservation
     slots:
     - platform
     - bodySite
     - cellType
     - recordingSource
-    - experimentalTimepoint
-    - timepointUnit
     - experimentalCondition
     - auxiliaryAsset
     source: https://arxiv.org/pdf/1605.07673.pdf
@@ -185,19 +118,10 @@ classes:
         any_of:
         - range: OtherFileFormatEnum
         - range: TabularFileFormatEnum
+        - range: DocumentFileFormatEnum
       platform:
         required: false
     rules:
-    - description: If experimentalTimepoint is provided, timepointUnit must be provided
-      preconditions:
-        slot_conditions:
-          experimentalTimepoint:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          timepointUnit:
-            value_presence: PRESENT
-
     - description: 'Relaxed conditional validation (issue #825): the listed fields
         are required only for experimentalData. Auxiliary co-located files (manifest,
         metadata, report, workflow report, tool, result, weblink, protocol) are exempt.'
@@ -232,25 +156,23 @@ classes:
     description: Generic template for describing data from a plate-based reporter
       assay.
     is_a: BiologicalAssayDataTemplate
+    mixins:
+    - SpecimenLineage
+    - TimedObservation
+    - CompoundTreatment
     slots:
-    - parentSpecimenID
-    - specimenID
-    - aliquotID
     - platform
     - assayTarget
-    - compoundName
-    - compoundDose
-    - compoundDoseUnit
     - experimentalCondition
-    - experimentalTimepoint
-    - timepointUnit
     - reporterGene
     - reporterSubstance
     slot_usage:
       assay:
         range: CellBasedAssayEnum
       platform:
-        range: PlateReaderPlatformEnum
+        any_of:
+        - range: PlateReaderPlatformEnum
+        - range: OtherPlatformEnum
         required: false
       fileFormat:
         range: TabularFileFormatEnum
@@ -265,24 +187,6 @@ classes:
       specimenID:
         required: false
     rules:
-    - description: If experimentalTimepoint is provided, timepointUnit must be provided
-      preconditions:
-        slot_conditions:
-          experimentalTimepoint:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          timepointUnit:
-            value_presence: PRESENT
-    - description: If compoundDose is provided, compoundDoseUnit must be provided
-      preconditions:
-        slot_conditions:
-          compoundDose:
-            value_presence: PRESENT
-      postconditions:
-        slot_conditions:
-          compoundDoseUnit:
-            value_presence: PRESENT
     - description: 'Relaxed conditional validation (issue #825): the listed fields
         are required only for experimentalData. Auxiliary co-located files (manifest,
         metadata, report, workflow report, tool, result, weblink, protocol) are exempt.'
@@ -297,6 +201,4 @@ classes:
           compoundName:
             value_presence: PRESENT
           compoundDose:
-            value_presence: PRESENT
-          compoundDoseUnit:
             value_presence: PRESENT

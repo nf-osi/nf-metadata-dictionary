@@ -91,6 +91,11 @@ enums:
       BD FACSymphony:
         description: Flow cytometry system
         source: https://lp.bd.com/202204-BDB22-EU_EN-Research_instruments-Symphony_family-LP_LP-EN-01-MainLP.html?utm_medium=cpc&utm_source=Linkedin&utm_campaign=202204-FY22-BDB-EU_EN-Research_instruments-Symphony_family&utm_term=Family
+      Cytek Aurora:
+        aliases:
+        - Aurora
+        description: Full spectrum flow cytometer that captures the complete emission spectrum of each fluorochrome across up to five lasers and 64 fluorescence detectors, using spectral unmixing (SpectroFlo software) to resolve highly multiplexed panels.
+        source: https://cytekbio.com/pages/aurora
     title: Flow Cytometry Platform
   ImagingSystemPlatformEnum:
     description: Specialized imaging systems including in vivo imaging and digital pathology
@@ -150,7 +155,7 @@ enums:
       Hitachi Oasis 1.2T:
         source: https://clinicalimagingsystems.com/product/hitachi-oasis-1-2t-mri-scanner/
       Philips Achieva 1.5T:
-        source:
+        source: ''
       Philips Achieva 3T:
         description: Complete 3T MRI system, it offers an extremely broad clinical reach from routine head, spine and musculoskeletal imaging to the most advanced exams.
         source: https://clinicalimagingsystems.com/product/philips-achieva-3-0t-mri-scanner/
@@ -195,6 +200,9 @@ enums:
       LTQ Orbitrap XL:
         description: LTQ Orbitrap XL Hybrid Ion Trap-Orbitrap Mass Spectrometer
         source: https://www.thermofisher.com/order/catalog/product/IQLAAEGAAPFADBMAOK
+      Orbitrap Exploris:
+        description: Thermo Scientific Orbitrap Exploris series hybrid quadrupole-Orbitrap mass spectrometer.
+        source: https://www.thermofisher.com/us/en/home/industrial/mass-spectrometry/liquid-chromatography-mass-spectrometry-lc-ms/lc-ms-systems/orbitrap-lc-ms/orbitrap-exploris-mass-spectrometers.html
       Orbitrap Fusion Lumos Tribrid:
         description: Thermo Scientific Orbitrap Fusion Lumos Tribrid Mass Spectrometer
         source: https://www.thermofisher.com/us/en/home/industrial/mass-spectrometry/liquid-chromatography-mass-spectrometry-lc-ms/lc-ms-systems/orbitrap-lc-ms/orbitrap-tribrid-mass-spectrometers/orbitrap-fusion-lumos-mass-spectrometer.html
@@ -220,6 +228,12 @@ enums:
       ECHO Confocal:
         description: Advanced spinning-disk confocal microscope system by Discover Echo (BICO company) that combines confocal and widefield imaging modes with automated features like z-stacking, stitching, and time-lapse.
         source: https://discover-echo.com/confocal/
+      Hamamatsu NanoZoomer:
+        description: Hamamatsu NanoZoomer series of whole-slide scanners (brightfield and fluorescence digital pathology), which produce .ndpi images.
+        source: https://www.hamamatsu.com/us/en/product/life-science-and-medical-systems/digital-slide-scanner.html
+      iBright FL1500:
+        description: Thermo Fisher iBright FL1500 imaging system for chemiluminescent, fluorescent and colorimetric western blot and gel imaging.
+        source: https://www.thermofisher.com/order/catalog/product/A44241
       Itae Vasculoscope:
         description: Medical imaging device for real-time visualization of blood microcirculation. Available in dermatology and surgical models with embedded display and image recording capabilities.
         source: https://itae.fr/index.php/the-microvaculoscope/
@@ -235,6 +249,16 @@ enums:
       Leica MZ16:
       Leica S9 Stereomicroscope:
         description: ''
+      Nikon A1:
+        aliases:
+        - Nikon A1R
+        description: Nikon A1 / A1R point-scanning confocal microscope system.
+        source: https://www.microscope.healthcare.nikon.com/products/confocal-microscopes
+      Nikon AX R:
+        aliases:
+        - Nikon AX
+        description: Nikon AX / AX R point-scanning confocal microscope system with a resonant scanner, successor to the A1 series.
+        source: https://www.microscope.healthcare.nikon.com/products/confocal-microscopes/ax-ax-r
       Olympus DP80:
         description: Dual-Sensor Monochrome and Color Camera
         source: https://www.olympus-lifescience.com/en/camera/color/dp80/
@@ -253,16 +277,25 @@ enums:
         description: Zeiss Confocal Microscope -- use when model number is not important.
       Zeiss LSM 700:
         description: A Zeiss Confocal Microscope
+      Zeiss LSM 880:
+        description: A Zeiss Confocal Microscope
+        source: https://www.zeiss.com/microscopy/en/products/light-microscopes/confocal-microscopes.html
       Zeiss LSM 980:
         description: A Zeiss Confocal Microscope
         source: https://pages.zeiss.com/rs/896-XMS-794/images/ZEISS-Microscopy_Product-Brochure_ZEISS-LSM-980.pdf
+      Yokogawa CQ1:
+        description: Yokogawa CQ1 benchtop high-content spinning-disk confocal imaging cytometer, used for live and fixed three-dimensional cell culture imaging.
+        source: https://www.yokogawa.com/solutions/products-and-services/life-science/high-throughput-cytological-discovery-system/cq1/
     title: Microscopy and Imaging Platform
   OtherPlatformEnum:
     description: Other platforms and analysis tools
     permissible_values:
       2D Incucyte:
         description: Commercial platform for cell viability assay on a 2D monolayer model.
-        source: https://www.essenbioscience.com/en/resources/documents/
+        source: https://www.sartorius.com/en/products/live-cell-imaging-analysis
+      3D Incucyte:
+        description: Commercial platform for cell viability assay on a 3D spheroid or organoid model.
+        source: https://www.sartorius.com/en/applications/life-science-research/live-cell-assays/spheroid-growth
       Caliper:
         description: General instrument or machine for volume measurements.
         meaning: SNOMED:44056008
@@ -272,10 +305,16 @@ enums:
       NanoFCM:
         description: Instrument for assessing sizing,concentration & phenotyping of bio-nanoparticles.
         source: https://www.nanofcm.com/
+      NanoSight:
+        description: Instrument for nanoparticle tracking analysis, sizing and counting particles in suspension from their Brownian motion.
+        source: https://www.malvernpanalytical.com/en/products/product-range/nanosight-range
       Not Applicable:
         description: ''
       Other Platform:
         description: Placeholder for platform not in list.
+      Roche LightCycler 480:
+        description: Roche LightCycler 480 real-time PCR instrument, a plate-based thermocycler with fluorescence detection used for quantitative PCR.
+        source: https://diagnostics.roche.com/global/en/products/instruments/lightcycler-480-ins-2320.html
       Scale:
         description: General instrument or machine for mass measurements.
         meaning: MMO:0000217
@@ -309,6 +348,28 @@ enums:
         description: Microplate reader for ELISAs, etc.
         source: https://www.thermofisher.com/us/en/home/life-science/lab-equipment/microplate-instruments/plate-readers/models/varioskan.html
     title: Plate Reader Platform
+  SangerSequencingPlatformEnum:
+    description: Capillary electrophoresis instruments for Sanger (dideoxy chain-termination) sequencing
+    permissible_values:
+      Applied Biosystems 3130xl Genetic Analyzer:
+        description: 16-capillary electrophoresis system for DNA sequencing and fragment analysis.
+        source: https://documents.thermofisher.com/TFS-Assets/LSG/brochures/cms_040584.pdf
+      Applied Biosystems 3500 Genetic Analyzer:
+        description: 8-capillary electrophoresis system for DNA sequencing and fragment analysis.
+        source: https://documents.thermofisher.com/TFS-Assets/LSG/Specification-Sheets/3500-Genetic-Analyzer-Specification-Sheet.pdf
+      Applied Biosystems 3500xL Genetic Analyzer:
+        description: 24-capillary electrophoresis system for DNA sequencing and fragment analysis.
+        source: https://documents.thermofisher.com/TFS-Assets/LSG/Specification-Sheets/3500-Genetic-Analyzer-Specification-Sheet.pdf
+      Applied Biosystems 3730 DNA Analyzer:
+        description: 48-capillary electrophoresis system for DNA sequencing and fragment analysis.
+        source: https://tools.thermofisher.com/content/sfs/brochures/cms_042636.pdf
+      Applied Biosystems 3730xl DNA Analyzer:
+        description: High-throughput capillary electrophoresis system for DNA sequencing and fragment analysis.
+        source: https://www.thermofisher.com/order/catalog/product/3730XL
+      Applied Biosystems SeqStudio Genetic Analyzer:
+        description: Benchtop 4-capillary electrophoresis system for DNA sequencing and fragment analysis.
+        source: https://documents.thermofisher.com/TFS-Assets/GSD/Specification-Sheets/SeqStudio-Specification-Sheet.pdf.pdf
+    title: Sanger Sequencing Platform
   SequencingPlatformEnum:
     description: Sequencing platforms for DNA/RNA sequencing
     permissible_values:

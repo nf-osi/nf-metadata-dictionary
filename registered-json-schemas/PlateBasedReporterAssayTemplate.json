@@ -1,167 +1,54 @@
 {
   "$id": "https://repo-prod.prod.sagebase.org/repo/v1/schema/type/registered/org.synapse.nf-platebasedreporterassaytemplate",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "experimentalTimepoint": {}
-        },
-        "required": [
-          "experimentalTimepoint"
-        ]
-      },
-      "then": {
-        "properties": {
-          "timepointUnit": {}
-        },
-        "required": [
-          "timepointUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "compoundDose": {}
-        },
-        "required": [
-          "compoundDose"
-        ]
-      },
-      "then": {
-        "properties": {
-          "compoundDoseUnit": {}
-        },
-        "required": [
-          "compoundDoseUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "compoundDose": {},
-          "compoundDoseUnit": {},
-          "compoundName": {},
-          "specimenID": {}
-        },
-        "required": [
-          "specimenID",
-          "compoundName",
-          "compoundDose",
-          "compoundDoseUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "age": {
-            "not": {
-              "anyOf": [
-                {
-                  "const": "Unknown"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "age"
-        ]
-      },
-      "then": {
-        "properties": {
-          "ageUnit": {}
-        },
-        "required": [
-          "ageUnit"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "species": {
-            "const": "Homo sapiens"
-          }
-        },
-        "required": [
-          "species"
-        ]
-      },
-      "then": {
-        "properties": {
-          "age": {
-            "maximum": 89.99999
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "dataType": {}
-        },
-        "required": [
-          "dataType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dataSubtype": {}
-        },
-        "required": [
-          "dataSubtype"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "resourceType": {
-            "const": "experimentalData"
-          }
-        },
-        "required": [
-          "resourceType"
-        ]
-      },
-      "then": {
-        "properties": {
-          "assay": {},
-          "dataSubtype": {},
-          "dataType": {},
-          "diagnosis": {},
-          "individualID": {},
-          "species": {},
-          "tumorType": {}
-        },
-        "required": [
-          "dataType",
-          "dataSubtype",
-          "assay",
-          "individualID",
-          "species",
-          "diagnosis",
-          "tumorType"
-        ]
-      }
-    }
-  ],
   "description": "Generic template for describing data from a plate-based reporter assay.",
   "properties": {
+    "platform": {
+      "description": "A sequencing platform, microscope, spectroscope/plate reader, or other platform for collecting data. Select from the recommended list when available or enter a custom name.",
+      "type": "string",
+      "enum": [
+        "2D CellTiter-Glo",
+        "BioTek",
+        "EnVision 2103 Multiplate Reader",
+        "Promega GloMax Discover",
+        "Spectramax M Series",
+        "Varioskan LUX",
+        "2D Incucyte",
+        "3D Incucyte",
+        "Caliper",
+        "Malvern Zetasizer",
+        "NanoFCM",
+        "NanoSight",
+        "Not Applicable",
+        "Other Platform",
+        "Roche LightCycler 480",
+        "Scale",
+        "XF24 Extracellular Flux Analyzer",
+        "Zeno Electronic Walkway",
+        "ZetaView"
+      ],
+      "title": "platform"
+    },
+    "assayTarget": {
+      "description": "Target of the assay such as a HUGO gene symbol, cell type, or tissue region depending on the capabilities of the assay.",
+      "type": "string",
+      "title": "assayTarget"
+    },
+    "experimentalCondition": {
+      "description": "A free-text description of the experimental condition (e.g. 5 mM doxorubicin).",
+      "type": "string",
+      "title": "experimentalCondition"
+    },
+    "reporterGene": {
+      "description": "A gene which produces an easily assayed phenotype. Often used for expression studies of heterologous promoters.",
+      "type": "string",
+      "title": "reporterGene"
+    },
+    "reporterSubstance": {
+      "description": "A biological material (clone, oligo, etc.) on an array which will report on some biosequence or biosequences.",
+      "type": "string",
+      "title": "reporterSubstance"
+    },
     "parentSpecimenID": {
       "description": "A unique identifier (non-PII) that represents the parent specimen (sample) from which the data came from, e.g. the single parent tumor that was subsectioned into several samples.  The parentSpecimenID can be the same as specimenID when there is no subsectioning.\n",
       "type": "string",
@@ -176,44 +63,6 @@
       "description": "A unique identifier (non-PII) that represents the aliquots used for e.g. replicate runs. This is linked to the specimenID.",
       "type": "string",
       "title": "aliquotID"
-    },
-    "platform": {
-      "description": "Microplate readers and plate-based assay platforms",
-      "enum": [
-        "2D CellTiter-Glo",
-        "BioTek",
-        "EnVision 2103 Multiplate Reader",
-        "Promega GloMax Discover",
-        "Spectramax M Series",
-        "Varioskan LUX"
-      ],
-      "title": "platform",
-      "type": "string"
-    },
-    "assayTarget": {
-      "description": "Target of the assay such as a HUGO gene symbol, cell type, or tissue region depending on the capabilities of the assay.",
-      "type": "string",
-      "title": "assayTarget"
-    },
-    "compoundName": {
-      "description": "Common name for a compound, e.g. \"Selumetinib\" (https://pubchem.ncbi.nlm.nih.gov/compound/10127622)",
-      "type": "string",
-      "title": "compoundName"
-    },
-    "compoundDose": {
-      "description": "A dose quantity for the treatment compound. To be used with compoundDoseUnit.",
-      "type": "string",
-      "title": "compoundDose"
-    },
-    "compoundDoseUnit": {
-      "description": "A unit associated with the value(s) in compoundDose.",
-      "type": "string",
-      "title": "compoundDoseUnit"
-    },
-    "experimentalCondition": {
-      "description": "A free-text description of the experimental condition (e.g. 5 mM doxorubicin).",
-      "type": "string",
-      "title": "experimentalCondition"
     },
     "experimentalTimepoint": {
       "description": "The numeric value indicating the time elapsed from the beginning of the experiment at which the specimen was collected. Use in tandem with timePointUnit",
@@ -234,15 +83,20 @@
       "title": "timepointUnit",
       "type": "string"
     },
-    "reporterGene": {
-      "description": "A gene which produces an easily assayed phenotype. Often used for expression studies of heterologous promoters.",
+    "compoundName": {
+      "description": "Common name for a compound, e.g. \"Selumetinib\" (https://pubchem.ncbi.nlm.nih.gov/compound/10127622)",
       "type": "string",
-      "title": "reporterGene"
+      "title": "compoundName"
     },
-    "reporterSubstance": {
-      "description": "A biological material (clone, oligo, etc.) on an array which will report on some biosequence or biosequences.",
+    "compoundDose": {
+      "description": "A dose quantity for the treatment compound. Use \"Not Applicable\" only when no compound dose applies to the described data, such as a true blank or calibration artifact or a genetic or physical intervention that does not involve a compound. Vehicle controls (for example, DMSO) are compound exposures: record the vehicle in compoundName and its concentration in compoundDose and compoundDoseUnit. Use \"Not Available\" when a dose was not recorded, and \"Multiple Doses\" when the data covers doses that cannot be represented by one value. Numeric doses should be accompanied by compoundDoseUnit.",
       "type": "string",
-      "title": "reporterSubstance"
+      "title": "compoundDose"
+    },
+    "compoundDoseUnit": {
+      "description": "A unit associated with the value(s) in compoundDose.",
+      "type": "string",
+      "title": "compoundDoseUnit"
     },
     "age": {
       "anyOf": [
@@ -366,6 +220,7 @@
             "Mouse Anti-Human NF1",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27",
             "Mouse Anti-NF1 Monoclonal Antibody, Unconjugated, Clone McNFn27a",
+            "Mouse Anti-NF1 Recombinant Antibody",
             "Mouse Anti-NF1 Recombinant Antibody (10H20)",
             "Mouse Anti-NF1 Recombinant Antibody (2D1)",
             "Mouse Anti-NF1 Recombinant Antibody (3C159)",
@@ -475,17 +330,27 @@
         "2D AlamarBlue fluorescence",
         "3D microtissue viability",
         "ATPase activity assay",
+        "AlphaScreen",
         "BrdU proliferation assay",
+        "Caspase-Glo 3/7 assay",
+        "CellTiter-Glo assay",
         "ELISA",
         "EdU proliferation assay",
         "FLIPR high-throughput cellular screening",
+        "GTPase activity assay",
         "HPLC",
         "Migration Assay",
+        "NanoBRET",
+        "RealTime-Glo Annexin V assay",
+        "RealTime-Glo MT assay",
         "SDS-PAGE",
         "STR profile",
         "TIDE",
+        "TUNEL assay",
         "TriKinetics activity monitoring",
+        "X-ray crystallography",
         "array",
+        "bio-layer interferometry",
         "blue native PAGE",
         "bone histomorphometry",
         "cAMP-Glo Max Assay",
@@ -495,6 +360,7 @@
         "cell painting",
         "cell permeability assay",
         "cell proliferation",
+        "cell shape analysis",
         "cell viability assay",
         "combination library screen",
         "combination screen",
@@ -536,12 +402,14 @@
         "single molecule drug screen assay",
         "small molecule library screen",
         "sorbitol dehydrogenase activity level assay",
+        "sphere formation assay",
         "split-GFP assay",
         "static histomorphometry",
         "static light scattering",
         "survival",
         "trans-endothelial electrical resistance",
         "twin spot assay",
+        "visual evoked potential",
         "western blot",
         "whole-cell patch clamp"
       ],
@@ -600,6 +468,7 @@
         "RCC",
         "csv",
         "excel",
+        "numbers",
         "parquet",
         "tsv",
         "txt"
@@ -750,6 +619,7 @@
         "+/-",
         "-/-",
         "Unknown",
+        "R1947X/+",
         "Unknown"
       ],
       "title": "nf1Genotype"
@@ -777,6 +647,7 @@
         "breast",
         "colon",
         "eye",
+        "femur",
         "inner ear",
         "kidney",
         "liver",
@@ -791,8 +662,10 @@
         "placenta",
         "prostate",
         "skin",
+        "skull",
         "smooth muscle",
         "spleen",
+        "sternum",
         "thymus",
         "tonsil"
       ],
@@ -829,6 +702,7 @@
     "species": {
       "description": "",
       "enum": [
+        "Callithrix jacchus",
         "Danio rerio",
         "Drosophila melanogaster",
         "Gallus gallus",
@@ -856,6 +730,7 @@
         "Atypical MPNST",
         "Atypical Neurofibroma",
         "Atypical Pilocytic Astrocytoma",
+        "Breast Cancer",
         "Cellular Neurofibroma",
         "Colorectal Adenocarcinoma",
         "Colorectal Carcinoma",
@@ -869,10 +744,13 @@
         "Glioblastoma Multiforme",
         "Glioma",
         "Hemorrhagic Neoplasm",
+        "High-Grade Glioma",
         "High-Grade Glioma NOS",
+        "Hybrid Nerve Sheath Tumor",
         "Invasive Breast Carcinoma",
         "Juvenile Myelomonocytic Leukemia",
         "Localized Neurofibroma",
+        "Low-Grade Glioma",
         "Low-Grade Glioma NOS",
         "Malignant Peripheral Nerve Sheath Tumor",
         "Massive Soft Tissue Neurofibroma",
@@ -895,7 +773,9 @@
         "Recurrent MPNST",
         "Sarcoma",
         "Schwannoma",
+        "Spinal Meningioma",
         "Subcutaneous Neurofibroma",
+        "Synovial Sarcoma",
         "Teratoma",
         "Unknown",
         "Vestibular Schwannoma",
@@ -908,10 +788,232 @@
       "type": "string"
     }
   },
-  "required": [
-    "fileFormat",
-    "resourceType"
-  ],
   "title": "PlateBasedReporterAssayTemplate",
-  "type": "object"
+  "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "concreteType": {
+            "not": {
+              "const": "org.sagebionetworks.repo.model.Folder"
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "compoundDose": {},
+                "compoundName": {},
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID",
+                "compoundName",
+                "compoundDose"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "aliquotID": {}
+              },
+              "required": [
+                "aliquotID"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "parentSpecimenID": {}
+              },
+              "required": [
+                "parentSpecimenID"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specimenID": {}
+              },
+              "required": [
+                "specimenID"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "experimentalTimepoint": {}
+              },
+              "required": [
+                "experimentalTimepoint"
+              ]
+            },
+            "then": {
+              "properties": {
+                "timepointUnit": {}
+              },
+              "required": [
+                "timepointUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "compoundDose": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Not Applicable"
+                      },
+                      {
+                        "const": "Not Available"
+                      },
+                      {
+                        "const": "Multiple Doses"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "compoundDose"
+              ]
+            },
+            "then": {
+              "properties": {
+                "compoundDoseUnit": {}
+              },
+              "required": [
+                "compoundDoseUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "resourceType": {
+                  "const": "experimentalData"
+                }
+              },
+              "required": [
+                "resourceType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "assay": {},
+                "dataSubtype": {},
+                "dataType": {},
+                "diagnosis": {},
+                "individualID": {},
+                "species": {},
+                "tumorType": {}
+              },
+              "required": [
+                "dataType",
+                "dataSubtype",
+                "assay",
+                "individualID",
+                "species",
+                "diagnosis",
+                "tumorType"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "age": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "const": "Unknown"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "age"
+              ]
+            },
+            "then": {
+              "properties": {
+                "ageUnit": {}
+              },
+              "required": [
+                "ageUnit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "species": {
+                  "const": "Homo sapiens"
+                }
+              },
+              "required": [
+                "species"
+              ]
+            },
+            "then": {
+              "properties": {
+                "age": {
+                  "maximum": 89.99999
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dataType": {}
+              },
+              "required": [
+                "dataType"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dataSubtype": {}
+              },
+              "required": [
+                "dataSubtype"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "fileFormat",
+          "resourceType"
+        ]
+      }
+    }
+  ]
 }
