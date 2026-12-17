@@ -2,6 +2,16 @@
 
 This directory contains automated workflows for maintaining the NF metadata dictionary.
 
+## Claude review
+
+**File:** `claude-review.yml`
+
+- **Second opinion before self-merge:** add `nfosi-service` as a reviewer on a PR. GitHub can't list apps in the reviewers menu, so this account stands in for Claude. Claude waits for CI, then leaves inline comments and one summary comment: whether the PR qualifies for self-merge, how well it addresses its linked GitHub issue, and what CI can't catch (duplicates, ontology mappings checked against OLS). It only comments; it can't approve or request changes. When it's uncertain or the PR needs a human, it requests `nf-osi/dcc-team` and adds the `needs-human-review` label. The `nfosi-service` request stays pending. Re-request it for another pass.
+- **Ad hoc:** mention `@claude` in a PR comment, review, or inline comment (e.g. `@claude review`, `@claude explain this enum change`). In this mode Claude can also push commits to the PR branch if you ask.
+- Runs only for users with write access. Fork PRs are skipped (no access to secrets).
+- Review guidance lives in `.claude/CLAUDE.md` (root `CLAUDE.md` holds general repo guidance, which Claude also reads); edit it there, not in the workflow.
+- **Required secret:** `ANTHROPIC_API_KEY`
+
 ## Update NF Tools Central Links
 
 **File:** `update-tool-links.yml`
